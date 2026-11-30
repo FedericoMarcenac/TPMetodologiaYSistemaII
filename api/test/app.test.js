@@ -34,3 +34,12 @@ test('un JSON mal formado devuelve 400', async () => {
   assert.equal(res.status, 400);
   assert.deepEqual(res.body, { msg: 'El cuerpo del pedido no es un JSON válido', code: 400 });
 });
+
+test('CORS: en local acepta pedidos desde otro origen', async () => {
+  const res = await request(app)
+    .options('/api/canchas')
+    .set('Origin', 'http://localhost:4000')
+    .set('Access-Control-Request-Method', 'GET');
+  assert.equal(res.status, 204);
+  assert.equal(res.headers['access-control-allow-origin'], 'http://localhost:4000');
+});
