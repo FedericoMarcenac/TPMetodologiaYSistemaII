@@ -91,3 +91,28 @@ test('reservas con una fecha mal escrita: 400', async () => {
   const res = await request(app).get('/api/admin/reservas?fecha=mañana').set('Authorization', admin);
   assert.equal(res.status, 400);
 });
+
+test('dar de baja una cancha la deja inactiva y conserva sus reservas', async () => {
+  const cancha = (await request(app).post('/api/admin/canchas').set('Authorization', admin).send({ ...nueva, nombre: 'Prueba baja' })).body.data;
+  const manana = new Date(Date.now() + 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+  const reserva = (await request(app).post('/api/reservas').set('Authorization', jugador).send({ cancha_id: cancha.id, fecha: manana, hora: '12:00' })).body.data;
+
+  const baja = await request(app).delete(`/api/admin/canchas/${cancha.id}`).set('Authorization', admin);
+  assert.equal(baja.status, 200);
+  assert.equal(baja.body.data.estado, 'inactiva');
+
+  const sigue = await request(app).get(`/api/reservas/${reserva.id}`).set('Authorization', jugador);
+  assert.equal(sigue.status, 200);
+  assert.equal(sigue.body.data.estado, 'confirmada');
+
+  const publicas = (await request(app).get('/api/canchas')).body.data;
+  assert.ok(!publicas.some((c) => c.id === cancha.id));
+  const otraReserva = await request(app).post('/api/reservas').set('Authorization', jugador).send({ cancha_id: cancha.id, fecha: manana, hora: '13:00' });
+  assert.equal(otraReserva.status, 409);
+});
+
+test('dar de baja una cancha de otro complejo: 403; una que no existe: 404', async () => {
+  assert.equal((await request(app).delete('/api/admin/canchas/4').set('Authorization', admin)).status, 403);
+  assert.equal((await request(app).delete('/api/admin/canchas/999').set('Authorization', admin)).status, 404);
+  assert.equal((await request(app).delete('/api/admin/canchas/1').set('Authorization', jugador)).status, 403);
+});
