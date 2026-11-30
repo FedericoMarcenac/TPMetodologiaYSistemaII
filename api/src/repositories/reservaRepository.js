@@ -30,7 +30,7 @@ export async function crear({ usuarioId, canchaId, inicio, fin, precioTotal }) {
 export async function buscarPorId(id) {
   const { rows } = await pool.query(
     `SELECT ${COLUMNAS},
-            c.nombre AS cancha, c.deporte, cd.nombre AS complejo,
+            c.nombre AS cancha, c.deporte, c.complejo_id, cd.nombre AS complejo,
             p.id AS partido_id
        FROM reserva r
        JOIN cancha c ON c.id = r.cancha_id
@@ -112,4 +112,11 @@ export async function cancelar(id) {
     [id],
   );
   return rows[0];
+}
+
+// Cambia el turno de una reserva. El precio queda como estaba: se congeló al reservar.
+// Si el turno nuevo ya esta ocupado, la restriccion de exclusion de la base tira 23P01 y el manejador de errores lo convierte en 409.
+export async function actualizarTurno(id, inicio, fin) {
+  await pool.query('UPDATE reserva SET inicio = $2, fin = $3 WHERE id = $1', [id, inicio, fin]);
+  return buscarPorId(id);
 }
