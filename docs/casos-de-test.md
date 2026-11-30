@@ -113,6 +113,14 @@ Estos tests provocan el error real en la base (dentro de una transacción que se
 | Bajarse de un partido completo lo vuelve a abrir | Normal | "Completo" se calcula: al liberarse un lugar el partido vuelve a la lista sin que nadie cambie su estado. |
 | El creador no se puede bajar (403); bajarse sin estar anotado: 404 | Error | Si el creador se va, el partido queda sin responsable: para dejarlo tiene que cancelar la reserva. |
 | Se cancela la reserva: el partido queda cancelado, sale de la lista y sumarse da 409 | Error | `trg_reserva_cancelada` y el trigger de cupo juntos: no se puede jugar en una cancha que ya no está reservada. |
+| Editar el cupo: el creador lo cambia y el partido devuelto lo muestra | Normal | Es el camino principal de la edición. |
+| Cupo por debajo de los anotados, arriba de la capacidad, 3.5 o "seis": 400; igual a los anotados: 200 y el partido queda completo | Límite | El cupo no puede dejar afuera a nadie que ya se sumó. El borde inferior pasa a ser la cantidad de anotados, no 2. |
+| Editar: otro jugador 403, sin sesión 401, partido inexistente 404, sin datos 400 | Error | Solo el creador decide cuánta gente le falta a su partido. |
+| Cancelar: el partido queda cancelado, la reserva sigue confirmada, sale de la lista y sumarse da 409 | Normal | Es baja lógica: el creador deja de buscar jugadores pero conserva su turno. |
+| Cancelar o editar un partido ya cancelado: 400 | Error | Un partido cancelado no vuelve a abrirse ni cambia de cupo. |
+| Cancelar: otro jugador 403, sin sesión 401, partido inexistente 404 | Error | Nadie puede cancelar el partido de otro; además se comprueba que siga abierto. |
+| Editar o cancelar un partido que ya empezó: 400 | Error | Cambiar el cupo de un turno que ya está en juego no tiene sentido. |
+| La búsqueda `q` encuentra por deporte, sin importar mayúsculas | Normal | Buscar "futbol" o "FUT" tiene que traer los partidos de fútbol, y "padel" no. |
 
 Cada test crea sus reservas en la Cancha 2, que no tiene reservas en el seed, y las borra al terminar. Al borrarlas se van en cascada sus partidos y participantes.
 

@@ -18,7 +18,8 @@ export async function listarAbiertos({ deporte, canchaId, complejoId, q, page, l
         AND ($1::text IS NULL OR p.deporte = $1)
         AND ($2::int IS NULL OR c.id = $2)
         AND ($3::int IS NULL OR k.id = $3)
-        AND ($4::text IS NULL OR c.nombre ILIKE '%' || $4 || '%' OR k.nombre ILIKE '%' || $4 || '%')`;
+        AND ($4::text IS NULL OR c.nombre ILIKE '%' || $4 || '%' OR k.nombre ILIKE '%' || $4 || '%'
+             OR p.deporte ILIKE '%' || $4 || '%')`;
 
   const direccion = order?.toLowerCase() === 'desc' ? 'DESC' : 'ASC';
   const camposValidos = { id: 'p.id', fecha: 'r.inicio', deporte: 'p.deporte', jugadores: 'p.jugadores_actuales' };
@@ -92,6 +93,40 @@ export async function buscarReserva(id) {
     [id],
   );
   return rows[0];
+}
+
+// El partido con lo que hace falta para decidir si su creador lo puede editar o cancelar.
+export async function buscarParaCambiar(id) {
+  const { rows } = await pool.query(
+    `SELECT p.id, p.creador_id, p.estado, p.jugadores_actuales, c.capacidad, r.inicio > now() AS es_futuro
+       FROM partido p
+       JOIN reserva r ON r.id = p.reserva_id
+       JOIN cancha c ON c.id = r.cancha_id
+      WHERE p.id = $1`,
+    [id],
+  );
+  return rows[0];
+}
+
+// La condicion va en el UPDATE y no en un SELECT previo: si alguien se esta sumando, el trigger de cupo
+// tiene la fila bloqueada, el UPDATE espera y despues compara con los anotados ya actualizados.
+// Devuelve false si el cupo nuevo quedaba por debajo de los anotados.
+export async function cambiarCupo(id, jugadoresNecesarios) {
+  const { rowCount } = await pool.query(
+    `UPDATE partido SET jugadores_necesarios = $2
+      WHERE id = $1 AND estado = 'abierto' AND jugadores_actuales <= $2`,
+    [id, jugadoresNecesarios],
+  );
+  return rowCount > 0;
+}
+
+// Baja logica: el partido queda cancelado y la reserva sigue confirmada.
+export async function cancelar(id) {
+  const { rowCount } = await pool.query(
+    "UPDATE partido SET estado = 'cancelado' WHERE id = $1 AND estado = 'abierto'",
+    [id],
+  );
+  return rowCount > 0;
 }
 
 // Solo devuelve el id: el RETURNING sale antes de que el trigger anote al creador,

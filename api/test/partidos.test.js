@@ -178,3 +178,92 @@ test('si se cancela la reserva, el partido queda cancelado y no deja sumarse', a
   assert.ok(!(await abiertos()).includes(id));
   assert.equal((await sumarse(fede, id)).status, 409);
 });
+
+const editar = (token, id, datos) => request(app).patch(`/api/partidos/${id}`).set('Authorization', token).send(datos);
+const cancelar = (token, id) => request(app).delete(`/api/partidos/${id}`).set('Authorization', token);
+
+test('editar el cupo: el creador lo cambia y el partido devuelto lo muestra', async () => {
+  const id = await partidoDe(4);
+  const res = await editar(ignacio, id, { jugadores_necesarios: 8 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.jugadores_necesarios, 8);
+  assert.equal(res.body.data.jugadores_actuales, 1);
+  assert.equal(res.body.data.completo, false);
+});
+
+test('editar el cupo: no baja de los anotados ni pasa la capacidad; igual a los anotados lo completa', async () => {
+  const id = await partidoDe(4);
+  await sumarse(fede, id);
+  await sumarse(lucia, id);
+
+  for (const jugadores of [2, CAPACIDAD + 1, 3.5, 'seis']) {
+    const res = await editar(ignacio, id, { jugadores_necesarios: jugadores });
+    assert.equal(res.status, 400, `con ${jugadores}`);
+    assert.equal(res.body.msg, `Los jugadores necesarios tienen que ser un número entero entre 3 y ${CAPACIDAD}`);
+  }
+
+  const res = await editar(ignacio, id, { jugadores_necesarios: 3 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.completo, true);
+  assert.ok(!(await abiertos()).includes(id));
+});
+
+test('editar el cupo: otro jugador 403, sin sesión 401, partido inexistente 404, sin datos 400', async () => {
+  const id = await partidoDe(4);
+  const ajeno = await editar(fede, id, { jugadores_necesarios: 6 });
+  assert.equal(ajeno.status, 403);
+  assert.equal(ajeno.body.msg, 'Solo el creador puede cambiar el partido');
+  assert.equal((await request(app).patch(`/api/partidos/${id}`).send({ jugadores_necesarios: 6 })).status, 401);
+  assert.equal((await editar(ignacio, 999999, { jugadores_necesarios: 6 })).status, 404);
+  assert.equal((await editar(ignacio, id, {})).status, 400);
+});
+
+test('cancelar: el partido queda cancelado, la reserva sigue confirmada y nadie más se puede sumar', async () => {
+  const reserva = await reservar(IGNACIO);
+  const id = (await publicar(ignacio, { reserva_id: reserva, jugadores_necesarios: 4 })).body.data.id;
+
+  const res = await cancelar(ignacio, id);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.estado, 'cancelado');
+  const { rows } = await pool.query('SELECT estado FROM reserva WHERE id = $1', [reserva]);
+  assert.equal(rows[0].estado, 'confirmada');
+  assert.ok(!(await abiertos()).includes(id));
+  assert.equal((await sumarse(fede, id)).status, 409);
+});
+
+test('cancelar o editar un partido ya cancelado: 400', async () => {
+  const id = await partidoDe(4);
+  await cancelar(ignacio, id);
+  const otraVez = await cancelar(ignacio, id);
+  assert.equal(otraVez.status, 400);
+  assert.equal(otraVez.body.msg, 'El partido está cancelado');
+  assert.equal((await editar(ignacio, id, { jugadores_necesarios: 6 })).status, 400);
+});
+
+test('cancelar: otro jugador 403, sin sesión 401, partido inexistente 404', async () => {
+  const id = await partidoDe(4);
+  assert.equal((await cancelar(fede, id)).status, 403);
+  assert.equal((await request(app).delete(`/api/partidos/${id}`)).status, 401);
+  assert.equal((await cancelar(ignacio, 999999)).status, 404);
+  assert.equal((await request(app).get(`/api/partidos/${id}`)).body.data.estado, 'abierto');
+});
+
+test('un partido que ya empezó no se puede editar ni cancelar: 400', async () => {
+  const reserva = await reservar(IGNACIO);
+  const id = (await publicar(ignacio, { reserva_id: reserva, jugadores_necesarios: 4 })).body.data.id;
+  // Se corre la reserva un año para atras, lejos de los turnos que usan los demas tests.
+  await pool.query("UPDATE reserva SET inicio = inicio - interval '400 days', fin = fin - interval '400 days' WHERE id = $1", [reserva]);
+
+  const edicion = await editar(ignacio, id, { jugadores_necesarios: 6 });
+  assert.equal(edicion.status, 400);
+  assert.equal(edicion.body.msg, 'El partido ya empezó');
+  assert.equal((await cancelar(ignacio, id)).status, 400);
+});
+
+test('la búsqueda q también encuentra por deporte', async () => {
+  const id = await partidoDe(4);
+  const buscar = async (q) => (await request(app).get(`/api/partidos?q=${q}`)).body.data.map((p) => p.id);
+  assert.ok((await buscar('futbol')).includes(id));
+  assert.ok((await buscar('FUT')).includes(id));
+  assert.ok(!(await buscar('padel')).includes(id));
+});
