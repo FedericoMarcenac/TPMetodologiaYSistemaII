@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge, Box, Button, Card, HStack, IconButton, NativeSelect, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react';
 import { LayoutGrid, List, SearchX, Volleyball } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
@@ -14,6 +14,15 @@ const ESTADOS = {
   inactiva: { texto: 'Inactiva', color: 'gray' },
 };
 
+// Valor del selector de orden: "columna-direccion", tal como lo recibe la API en sortBy y order.
+const ORDENES = {
+  'id-asc': 'Orden de carga',
+  'precio_por_hora-asc': 'Precio: menor a mayor',
+  'precio_por_hora-desc': 'Precio: mayor a menor',
+  'nombre-asc': 'Nombre (A a Z)',
+  'capacidad-desc': 'Más jugadores',
+};
+
 const pesos = (monto) =>
   monto.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
@@ -27,7 +36,7 @@ const COLUMNAS_EXPORTACION = [
   { titulo: 'Estado', campo: (c) => ESTADOS[c.estado]?.texto ?? c.estado },
 ];
 
-function Filtros({ deporte, complejoId, complejos, onCambiar }) {
+function Filtros({ deporte, complejoId, complejos, orden, onCambiar, onCambiarOrden }) {
   return (
     <HStack gap="3" wrap="wrap" pb="2">
       <NativeSelect.Root size="sm" width={{ base: 'full', sm: 'auto' }}>
@@ -53,6 +62,15 @@ function Filtros({ deporte, complejoId, complejos, onCambiar }) {
           <option value="">Todos los complejos</option>
           {complejos.map((complejo) => (
             <option key={complejo.id} value={complejo.id}>{complejo.nombre}</option>
+          ))}
+        </NativeSelect.Field>
+        <NativeSelect.Indicator />
+      </NativeSelect.Root>
+
+      <NativeSelect.Root size="sm" width={{ base: 'full', sm: 'auto' }}>
+        <NativeSelect.Field aria-label="Ordenar" value={orden} onChange={(e) => onCambiarOrden(e.target.value)}>
+          {Object.entries(ORDENES).map(([valor, nombre]) => (
+            <option key={valor} value={valor}>{nombre}</option>
           ))}
         </NativeSelect.Field>
         <NativeSelect.Indicator />
@@ -169,22 +187,28 @@ export default function Canchas() {
   const deporte = DEPORTES[params.get('deporte')] ? params.get('deporte') : '';
   const complejoId = params.get('complejo_id') ?? '';
   const [busqueda, setBusqueda] = useState('');
+  const [q, setQ] = useState('');
   const [limite, setLimite] = useState(10);
   const [pagina, setPagina] = useState(1);
+  const [orden, setOrden] = useState('id-asc');
   const [vista, setVista] = useState('tarjetas'); // 'tarjetas' | 'tabla'
 
-  const { datos, cargando, error, recargar } = useCarga(async () => {
-    const consulta = new URLSearchParams();
+  // La busqueda va a la API cuando se deja de escribir, no con cada tecla.
+  useEffect(() => {
+    const espera = setTimeout(() => setQ(busqueda.trim()), 300);
+    return () => clearTimeout(espera);
+  }, [busqueda]);
+
+  // El paginado, el orden y la busqueda los resuelve la API: la pantalla pide solo la pagina que muestra.
+  const { datos, cargando, error, recargar } = useCarga(() => {
+    const [sortBy, order] = orden.split('-');
+    const consulta = new URLSearchParams({ page: pagina, limit: limite, sortBy, order });
     if (deporte) consulta.set('deporte', deporte);
     if (complejoId) consulta.set('complejo_id', complejoId);
-
-    const ruta = consulta.size ? `/canchas?${consulta.toString()}` : '/canchas';
-    const [canchas, complejos] = await Promise.all([
-      api.get(ruta),
-      api.get('/complejos'),
-    ]);
-    return { canchas, complejos };
-  }, [deporte, complejoId]);
+    if (q) consulta.set('q', q);
+    return api.pagina(`/canchas?${consulta}`);
+  }, [deporte, complejoId, q, limite, pagina, orden]);
+  const { datos: complejos } = useCarga(() => api.get('/complejos'), []);
 
   function cambiarFiltro(campo, valor) {
     const nuevos = new URLSearchParams(params);
@@ -194,24 +218,11 @@ export default function Canchas() {
     setPagina(1);
   }
 
-  // Filtrado por busqueda textual
-  const listaCanchas = datos?.canchas;
-  const canchasFiltradas = useMemo(() => {
-    if (!listaCanchas) return [];
-    if (!busqueda.trim()) return listaCanchas;
-    const q = busqueda.toLowerCase().trim();
-    return listaCanchas.filter(
-      (c) =>
-        c.nombre.toLowerCase().includes(q) ||
-        (c.complejo && c.complejo.toLowerCase().includes(q)) ||
-        (DEPORTES[c.deporte] && DEPORTES[c.deporte].toLowerCase().includes(q)),
-    );
-  }, [listaCanchas, busqueda]);
-
-  const total = canchasFiltradas.length;
-  const totalPaginas = Math.ceil(total / limite) || 1;
-  const inicio = (pagina - 1) * limite;
-  const canchasPaginadas = canchasFiltradas.slice(inicio, inicio + limite);
+  const canchas = datos?.data ?? [];
+  const total = datos?.paginacion.total ?? 0;
+  const totalPaginas = datos?.paginacion.totalPages || 1;
+  // Al cambiar de pagina se siguen viendo las canchas anteriores hasta que llegan las nuevas.
+  const primeraCarga = cargando && !datos;
 
   return (
     <>
@@ -225,8 +236,10 @@ export default function Canchas() {
           <Filtros
             deporte={deporte}
             complejoId={complejoId}
-            complejos={datos?.complejos ?? []}
+            complejos={complejos ?? []}
+            orden={orden}
             onCambiar={cambiarFiltro}
+            onCambiarOrden={(valor) => { setOrden(valor); setPagina(1); }}
           />
 
           <HStack gap="1" bg="bg.muted" p="0.5" borderRadius="lg">
@@ -259,14 +272,14 @@ export default function Canchas() {
           pagina={pagina}
           tituloExportacion="Listado de Canchas - Turnito"
           columnasExportacion={COLUMNAS_EXPORTACION}
-          datosParaExportar={canchasFiltradas}
+          datosParaExportar={canchas}
         />
       </Stack>
 
-      {cargando && <Cargando filas={3} alto="44" />}
+      {primeraCarga && <Cargando filas={3} alto="44" />}
       {error && <ErrorCarga error={error} onReintentar={recargar} />}
 
-      {!cargando && !error && canchasPaginadas.length === 0 && (
+      {datos && !error && canchas.length === 0 && (
         <ListaVacia
           icono={SearchX}
           titulo="No encontramos canchas"
@@ -274,13 +287,13 @@ export default function Canchas() {
         />
       )}
 
-      {!cargando && !error && canchasPaginadas.length > 0 && (
+      {datos && !error && canchas.length > 0 && (
         <>
           {vista === 'tabla' ? (
-            <TablaCanchas canchas={canchasPaginadas} />
+            <TablaCanchas canchas={canchas} />
           ) : (
             <SimpleGrid as="ul" listStyleType="none" columns={{ base: 1, md: 2, lg: 3 }} gap="4">
-              {canchasPaginadas.map((cancha) => (
+              {canchas.map((cancha) => (
                 <li key={cancha.id}><TarjetaCancha cancha={cancha} /></li>
               ))}
             </SimpleGrid>
@@ -294,7 +307,7 @@ export default function Canchas() {
         </>
       )}
 
-      {!cargando && !error && datos?.complejos.length === 0 && (
+      {complejos?.length === 0 && (
         <ListaVacia
           icono={Volleyball}
           titulo="Todavía no hay complejos cargados"
