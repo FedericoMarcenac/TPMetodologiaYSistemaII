@@ -7,7 +7,7 @@
 
 Plataforma web para **reservar canchas deportivas y organizar partidos entre jugadores**. Permite gestionar complejos deportivos, canchas de fútbol, básquet y pádel, y reservas por turno. Además, cualquier reserva puede publicarse como **partido abierto** para que otros usuarios se sumen y completen los equipos.
 
-> **Estado (27/11/2026):** la API está completa (autenticación, complejos, canchas, disponibilidad, reservas, partidos y administración) y tiene 58 tests automáticos. En el front funcionan todas las pantallas: el registro y el login, el inicio, las canchas con su grilla de turnos, las reservas (reservar, ver y cancelar), los partidos (ver, publicar, sumarse y bajarse), el perfil y el panel de administración.
+> **Estado (30/11/2026):** la API está completa (autenticación, complejos, canchas, disponibilidad, reservas, partidos y administración), tiene 67 tests automáticos y está publicada en https://turnito-api.vercel.app. En el front funcionan todas las pantallas: el registro y el login, el inicio, las canchas con su grilla de turnos, las reservas (reservar, ver y cancelar), los partidos (ver, publicar, sumarse y bajarse), el perfil y el panel de administración.
 
 ## Entregables de la Cátedra (Metodología y Sistemas II)
 
@@ -15,11 +15,12 @@ El proyecto cumple con los requerimientos solicitados para la entrega del protot
 
 | Entregable | Ubicación / Estado | Descripción |
 |---|---|---|
-| **Manejo de ramas** | `main`, `dev`, ramas de feature por alumno | `main` para producción, `dev` para desarrollo y ramas para cada funcionalidad/alumno |
-| **Variables de entorno** | [`sample.env`](sample.env), [`api/sample.env`](api/sample.env), [`web/sample.env`](web/sample.env) | Variables de ejemplo para entorno local. El archivo `.env` está ignorado en `.gitignore` |
+| **Manejo de ramas** | `main`, `dev` y una rama `feature/...` por ticket | `main` es producción y `dev` desarrollo. Cada rama `feature/...` es de una sola persona y entra a `dev` por un PR que revisa otro integrante. Las ramas no se borran al mergear, así queda el trabajo de cada uno |
+| **Variables de entorno** | [`api/sample.env`](api/sample.env) y [`web/sample.env`](web/sample.env) | Variables de ejemplo para levantar sin Docker: se copian a `.env`, que está ignorado en `.gitignore` |
 | **Colección de Postman** | [`docs/turnito.postman_collection.json`](docs/turnito.postman_collection.json) | Colección exportada en formato JSON v2.1 con variables `{{url_backend}}` y carpetas por entidad/alumno |
 | **Diagrama Entidad-Relación (DER)** | [`docs/der.svg`](docs/der.svg) y [`docs/diagrama-entidad-relacion.md`](docs/diagrama-entidad-relacion.md) | Diagrama gráfico en alta resolución con las 6 tablas, PKs, FKs, restricciones GiST y triggers |
-| **Tablero de tickets** | [Tablero de Proyecto en GitHub Projects / Trello](https://github.com/users/FedericoMarcenac/projects) | Seguimiento de historias de usuario, requerimientos y tareas |
+| **Tablero de tickets** | [GitHub Projects](https://github.com/users/ulisesfossati/projects/1) | Tickets de cada integrante (U: Ulises, F: Federico, N: Ignacio), con su PR |
+| **Deploy** | API: https://turnito-api.vercel.app · base Postgres en Neon | Ver [Deploy](#deploy) |
 | **Usuarios de prueba** | Sección [Usuarios de ejemplo](#usuarios-de-ejemplo) | Credenciales para roles `administrador` y `jugador` |
 | **Requerimientos globales** | Header, Footer, Menú, Perfil, Login, Registro, Recuperar Contraseña | Incluye pantalla de recuperación de contraseña y footer |
 | **Requerimientos por alumno** | Canchas (Ulises), Reservas (Federico), Partidos (Ignacio) | Listados con búsqueda textual, paginación, selector de registros, visualización en formulario y reporte exportable a Excel (CSV) y PDF |
@@ -45,6 +46,14 @@ docker compose up
 ```
 
 Y abrir **http://localhost:5173**.
+
+**Sin Docker para la API y el front** (hace falta Node 22 o más; la base sigue en Docker):
+
+```bash
+docker compose up -d db
+cd api && cp sample.env .env && npm ci && npm run dev    # API en el 3000, lee el .env sola
+cd web && npm ci && npm run dev                          # en otra terminal: front en el 5173
+```
 
 **Si ya lo tenías clonado**, traé lo último y volvé a construir, así se instalan las librerías nuevas y la base se crea con el esquema actual:
 
@@ -88,7 +97,6 @@ El front anda pero la API no está levantada. `docker compose ps` tiene que most
 ```text
 TPMetodologiaYSistemaII/
 ├── docker-compose.yml ── Levanta la base, la API y el frontend con un comando
-├── sample.env ── Variables de entorno de ejemplo (.env ignorado en git)
 │
 ├── db/
 │   ├── 01-schema.sql ── Las 6 tablas, restricciones y triggers
@@ -120,6 +128,8 @@ TPMetodologiaYSistemaII/
 │
 └── api/ ── API REST con Express
     ├── Dockerfile
+    ├── sample.env ── Variables de ejemplo: se copia a .env para levantarla sin Docker
+    ├── vercel.json ── Preset de Express para publicarla en Vercel
     ├── src/
     │   ├── index.js ── Levanta el servidor
     │   ├── app.js ── Arma la cadena de middlewares y rutas
@@ -146,7 +156,22 @@ Todos con la contraseña `turnito123`:
 
 ## API
 
-Todas las rutas empiezan con `/api` y responden JSON. Los errores vuelven siempre como `{ "error": "mensaje" }`.
+Todas las rutas empiezan con `/api` y responden JSON con la misma forma, que se arma en un solo lugar (`src/app.js`):
+
+```json
+{ "msg": "Ok", "code": 200, "data": { "id": 1, "nombre": "Cancha 1" } }
+```
+
+Los listados que reciben `page` y `limit` suman la paginación, y los errores traen el mensaje en `msg`:
+
+```json
+{ "msg": "Ok", "code": 200, "data": [], "paginacion": { "total": 6, "page": 1, "limit": 10, "totalPages": 1 } }
+{ "msg": "Ese turno ya está reservado", "code": 409 }
+```
+
+Los listados de canchas, partidos y mis reservas aceptan `page`, `limit`, `sortBy`, `order` (`asc` o `desc`) y `q` (búsqueda de texto). Sin `page` y `limit` devuelven todo. Por ejemplo: `/api/canchas?page=1&limit=10&sortBy=precio_por_hora&order=desc&q=padel`.
+
+En local la API acepta pedidos de cualquier origen; en producción, solo del dominio que diga `CORS_ORIGIN`.
 
 > Los patrones de diseño (Repository, Service Layer, Chain of Responsibility, Singleton, Facade, Observer y Proxy de protección), con su porqué y los diagramas, están en [`docs/arquitectura.md`](docs/arquitectura.md).
 
@@ -222,6 +247,7 @@ Todas piden sesión de **administrador**. El complejo sale del token, nunca del 
 | `GET` | `/api/admin/canchas` | Canchas del complejo |
 | `POST` | `/api/admin/canchas` | Body `{ nombre, deporte, capacidad, precio_por_hora, estado? }`. `estado` arranca en `disponible` |
 | `PUT` | `/api/admin/canchas/:id` | Mismo body. 403 si la cancha es de otro complejo |
+| `DELETE` | `/api/admin/canchas/:id` | Baja lógica: la cancha queda `inactiva` y deja de aparecer en el listado público. Sus reservas y partidos se conservan |
 | `GET` | `/api/admin/reservas?fecha=AAAA-MM-DD` | Reservas del día (hoy si no se manda fecha), con quién reservó y si tienen partido |
 
 ### Complejos, canchas y disponibilidad
@@ -231,7 +257,8 @@ Todas libres, sin sesión.
 | Método | Ruta | Qué hace |
 |---|---|---|
 | `GET` | `/api/complejos` | Complejos con su horario de apertura y cierre |
-| `GET` | `/api/canchas?deporte=&complejo_id=` | Canchas con el nombre del complejo. Los filtros son opcionales; uno inválido da 400 |
+| `GET` | `/api/canchas?deporte=&complejo_id=` | Canchas con el nombre del complejo, sin las inactivas. Los filtros son opcionales; uno inválido da 400. `q` busca en el nombre, el complejo y el deporte |
+| `GET` | `/api/canchas/:id` | Una cancha con el horario de su complejo |
 | `GET` | `/api/canchas/:id/disponibilidad?fecha=AAAA-MM-DD` | Turnos de una hora del día, desde la apertura hasta el cierre: `[{ hora: "19:00", estado: "libre" }]`. El estado es `libre`, `ocupado` o `pasado`; una cancha en mantenimiento no ofrece turnos libres |
 
 ### Reservas
@@ -242,6 +269,7 @@ Todas piden sesión.
 |---|---|---|
 | `POST` | `/api/reservas` | Body `{ cancha_id, fecha, hora }`, con la hora en punto. El fin (una hora después) y el precio los pone la API. 409 si el turno ya está ocupado o la cancha no está disponible; 400 si el turno ya pasó o está fuera del horario del complejo |
 | `GET` | `/api/reservas/mias` | Mis reservas, con la cancha, el complejo y el `partido_id` si tienen partido |
+| `GET` | `/api/reservas/:id` | Una reserva propia con su cancha y complejo. 403 si es de otro |
 | `PATCH` | `/api/reservas/:id/cancelar` | Cancela una reserva propia que todavía no empezó. Si tenía partido, el trigger de la base lo cancela también |
 
 Que dos reservas no se superpongan lo garantiza la base con la restricción `EXCLUDE`, no un `SELECT` previo: ver [Reservas sin superposición](#reservas-sin-superposición).
@@ -355,7 +383,8 @@ Los íconos son de [Lucide](https://lucide.dev/icons): `import { CalendarX } fro
 import { api, ErrorApi } from '../api.js';
 import { useSesion } from '../sesion.jsx';
 
-const canchas = await api.get('/canchas?deporte=futbol');
+const canchas = await api.get('/canchas?deporte=futbol');              // devuelve solo data
+const { data, paginacion } = await api.pagina('/canchas?page=2&limit=5'); // listados paginados
 await api.post('/reservas', { cancha_id: 1, fecha: '2026-11-25', hora: '19:00' });
 
 try {
@@ -369,9 +398,26 @@ try {
 const { usuario, entrar, salir } = useSesion();   // usuario es null si no hay sesión
 ```
 
-`api.js` agrega el token solo y, si la API responde 401 porque la sesión venció, la cierra. Las rutas van sin `/api` adelante: Vite reenvía `/api` a la API, así que no hay problemas de CORS.
+`api.js` agrega el token solo y, si la API responde 401 porque la sesión venció, la cierra. Las rutas van sin `/api` adelante: en local Vite reenvía `/api` a la API. Si la API responde con error, `e.message` trae su `msg`.
 
 > Si alguien agrega una librería al front o a la API, los demás tienen que levantar con `docker compose up --build -V`. El `-V` reinstala `node_modules` dentro del contenedor; sin él queda la versión vieja y aparece `Failed to resolve import`.
+
+## Deploy
+
+- **API:** https://turnito-api.vercel.app, en Vercel (proyecto `turnito-api`, carpeta `api`). `src/index.js` exporta la app y Vercel la corre como función de Express.
+- **Base:** Postgres en Neon (São Paulo), conectada al proyecto de Vercel, que le pone `DATABASE_URL`. Tiene cargados `db/01-schema.sql` y `db/02-seed.sql`, y la zona horaria de Buenos Aires.
+- **Variables en Vercel:** `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGIN` (el dominio del front publicado).
+- **Publicar la API:** `cd api && vercel deploy --prod`.
+- **Recrear la base antes de una demo** (el seed ubica las reservas y los partidos en días relativos al día en que se carga):
+
+```bash
+# Las claves se bajan fuera del repo para no commitearlas por error.
+(cd api && vercel env pull /tmp/turnito-produccion.env --environment=production)
+source /tmp/turnito-produccion.env
+psql "$DATABASE_URL_UNPOOLED" -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+psql "$DATABASE_URL_UNPOOLED" -f db/01-schema.sql -f db/02-seed.sql
+rm /tmp/turnito-produccion.env
+```
 
 ## Base de datos
 
@@ -425,10 +471,11 @@ Comportamiento verificado:
 - [x] **Reservas**: API y pantallas de canchas, grilla de turnos y mis reservas (F5, F6, F7)
 - [x] **Tests de reservas** (F8)
 - [x] **Documento**: sección 6 (Reservas) de [`docs/arquitectura.md`](docs/arquitectura.md) (F9)
+- [x] **Prototipo**: respuesta unificada, CORS, listados paginados en la API, baja lógica de canchas y deploy de la API (U13 a U17)
 
 ## Notas
 
 - Las credenciales de PostgreSQL (`turnito` / `turnito`) son valores de desarrollo.
 - Todos los turnos duran **una hora y empiezan en hora en punto**. Esa decisión permite generar la grilla de horarios a partir del horario de apertura y cierre del complejo, sin necesidad de una tabla de disponibilidad.
-- Los horarios se manejan en la zona `America/Argentina/Buenos_Aires`, configurada en los contenedores de PostgreSQL y de la API.
+- Los horarios se manejan en la zona `America/Argentina/Buenos_Aires`, configurada en los contenedores de PostgreSQL y de la API y en la base de producción.
 - Proyecto desarrollado en el marco de la materia Metodología de Sistemas 2.
