@@ -322,6 +322,95 @@
               }
             }
           }
+        },
+        {
+          "name": "Recuperar contraseña",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('enviado', () => pm.expect(pm.response.json().data.enviado).to.eql(true));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/auth/recuperar",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "recuperar"
+              ]
+            },
+            "description": "Simulado: responde 200 exista o no el email, para no revelar quién está registrado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jugador@turnito.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Recuperar contraseña con email inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/auth/recuperar",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "recuperar"
+              ]
+            },
+            "description": "Error esperado: 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"no-es-un-email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -766,6 +855,66 @@
           }
         },
         {
+          "name": "Cambiar turno",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const hora = Number(pm.collectionVariables.get('hora_turno').slice(0, 2));",
+                  "const nueva = hora < 21 ? hora + 1 : hora - 1;",
+                  "pm.collectionVariables.set('hora_turno', String(nueva).padStart(2, '0') + ':00');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('quedó en el turno nuevo', () => pm.expect(pm.response.json().data.hora_inicio).to.include(pm.collectionVariables.get('hora_turno')));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/reservas/{{reserva_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{reserva_id}}"
+              ]
+            },
+            "description": "Mueve la reserva una hora (el pre-request calcula la nueva) el mismo día. Solo sin partido publicado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha\": \"{{fecha_turno}}\",\n  \"hora\": \"{{hora_turno}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Mis reservas (paginado)",
           "event": [
             {
@@ -994,6 +1143,54 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reserva_id\": \"{{reserva_id}}\",\n  \"jugadores_necesarios\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cambiar turno de una reserva con partido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/reservas/{{reserva_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{reserva_id}}"
+              ]
+            },
+            "description": "Error esperado: 409, con un partido publicado el turno queda fijo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha\": \"{{fecha_turno}}\",\n  \"hora\": \"{{hora_turno}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
