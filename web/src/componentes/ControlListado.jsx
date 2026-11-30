@@ -1,6 +1,8 @@
 import { Button, HStack, IconButton, Input, NativeSelect, Stack, Text } from '@chakra-ui/react';
 import { ChevronLeft, ChevronRight, FileSpreadsheet, FileText, Search, X } from 'lucide-react';
+import { useState } from 'react';
 import { exportarCSV, exportarPDF } from './exportar.js';
+import { avisar } from './avisos.jsx';
 
 export function BarraFiltrosPaginacion({
   busqueda = '',
@@ -13,9 +15,26 @@ export function BarraFiltrosPaginacion({
   tituloExportacion = 'Reporte',
   columnasExportacion = [],
   datosParaExportar = [],
+  // Opcional, para listados que pagina la API: devuelve todas las filas filtradas, no solo la pagina que se ve.
+  cargarDatosExportar,
 }) {
+  const [exportando, setExportando] = useState(null);
   const inicio = total === 0 ? 0 : (pagina - 1) * limite + 1;
   const fin = Math.min(pagina * limite, total);
+  const hayParaExportar = cargarDatosExportar ? total > 0 : datosParaExportar.length > 0;
+
+  async function exportar(formato) {
+    setExportando(formato);
+    try {
+      const filas = cargarDatosExportar ? await cargarDatosExportar() : datosParaExportar;
+      if (formato === 'pdf') exportarPDF(tituloExportacion, columnasExportacion, filas);
+      else exportarCSV(tituloExportacion.toLowerCase().replace(/\s+/g, '-'), columnasExportacion, filas);
+    } catch (e) {
+      avisar('No se pudo exportar', 'error', e.message);
+    } finally {
+      setExportando(null);
+    }
+  }
 
   return (
     <Stack gap="3" pb="5">
@@ -66,12 +85,14 @@ export function BarraFiltrosPaginacion({
           )}
 
           {/* Botones de Exportacion */}
-          {columnasExportacion.length > 0 && datosParaExportar.length > 0 && (
+          {columnasExportacion.length > 0 && hayParaExportar && (
             <HStack gap="1.5">
               <Button
                 size="xs"
                 variant="outline"
-                onClick={() => exportarCSV(tituloExportacion.toLowerCase().replace(/\s+/g, '-'), columnasExportacion, datosParaExportar)}
+                loading={exportando === 'csv'}
+                disabled={exportando !== null}
+                onClick={() => exportar('csv')}
                 title="Descargar en formato Excel (.csv)"
               >
                 <FileSpreadsheet size={14} /> Excel
@@ -79,7 +100,9 @@ export function BarraFiltrosPaginacion({
               <Button
                 size="xs"
                 variant="outline"
-                onClick={() => exportarPDF(tituloExportacion, columnasExportacion, datosParaExportar)}
+                loading={exportando === 'pdf'}
+                disabled={exportando !== null}
+                onClick={() => exportar('pdf')}
                 title="Exportar reporte a PDF"
               >
                 <FileText size={14} /> PDF
