@@ -17,7 +17,7 @@ El proyecto cumple con los requerimientos solicitados para la entrega del protot
 |---|---|---|
 | **Manejo de ramas** | `main`, `dev` y una rama `feature/...` por ticket | `main` es producción y `dev` desarrollo. Cada rama `feature/...` es de una sola persona y entra a `dev` por un PR que revisa otro integrante. Las ramas no se borran al mergear, así queda el trabajo de cada uno |
 | **Variables de entorno** | [`api/sample.env`](api/sample.env) y [`web/sample.env`](web/sample.env) | Variables de ejemplo para levantar sin Docker: se copian a `.env`, que está ignorado en `.gitignore` |
-| **Colección de Postman** | [`docs/turnito.postman_collection.json`](docs/turnito.postman_collection.json) | Colección exportada en formato JSON v2.1 con variables `{{url_backend}}` y carpetas por entidad/alumno |
+| **Colección de Postman** | [`docs/turnito.postman_collection.json`](docs/turnito.postman_collection.json), con los entornos [`local`](docs/turnito-local.postman_environment.json) y [`dev`](docs/turnito-dev.postman_environment.json) | JSON v2.1 con carpetas por entidad/alumno. Se corre entera en orden: cada pedido guarda los tokens y los ids que usan los siguientes, las fechas se calculan solas y las bajas van al final. Se importan los tres archivos y se elige el entorno: `local` (Docker) o `dev` (API publicada) |
 | **Diagrama Entidad-Relación (DER)** | [`docs/der.svg`](docs/der.svg) y [`docs/diagrama-entidad-relacion.md`](docs/diagrama-entidad-relacion.md) | Diagrama gráfico en alta resolución con las 6 tablas, PKs, FKs, restricciones GiST y triggers |
 | **Tablero de tickets** | [GitHub Projects](https://github.com/users/ulisesfossati/projects/1) | Tickets de cada integrante (U: Ulises, F: Federico, N: Ignacio), con su PR |
 | **Deploy** | API: https://turnito-api.vercel.app · base Postgres en Neon | Ver [Deploy](#deploy) |
@@ -104,6 +104,8 @@ TPMetodologiaYSistemaII/
 │
 ├── docs/
 │   ├── turnito.postman_collection.json ── Colección de Postman completa por entidad/alumno
+│   ├── turnito-local.postman_environment.json ── Entorno de Postman para la API en Docker
+│   ├── turnito-dev.postman_environment.json ── Entorno de Postman para la API publicada
 │   ├── der.svg ── Diagrama Entidad-Relación (DER) gráfico en alta resolución
 │   ├── diagrama-entidad-relacion.md ── Documentación del DER y restricciones
 │   ├── decisiones-diseño.md ── Análisis de diseño del Taller II (reglas en la base)
