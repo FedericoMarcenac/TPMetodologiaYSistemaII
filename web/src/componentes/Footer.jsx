@@ -1,9 +1,20 @@
 import { Box, Container, Flex, HStack, Link, Stack, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router';
+import { useSesion } from '../sesion.jsx';
 
 export default function Footer() {
+  const { usuario } = useSesion();
+
+  // En el celular queda arriba de la barra de pestañas fija (4.5rem), que si no taparia el pie.
   return (
-    <Box as="footer" borderTopWidth="1px" bg="bg.subtle" mt="auto" py="8" hideBelow="md">
+    <Box
+      as="footer"
+      borderTopWidth="1px"
+      bg="bg.subtle"
+      mt="auto"
+      pt="8"
+      pb={{ base: 'calc(6.5rem + env(safe-area-inset-bottom))', md: '8' }}
+    >
       <Container maxW="6xl">
         <Flex direction={{ base: 'column', md: 'row' }} justify="space-between" align={{ base: 'start', md: 'center' }} gap="6">
           <Stack gap="1.5">
@@ -29,8 +40,9 @@ export default function Footer() {
               <Link asChild color="fg.muted" _hover={{ color: 'fg' }}>
                 <RouterLink to="/partidos">Partidos</RouterLink>
               </Link>
+              {/* Con la sesión abierta no se ofrece "Ingresar": se manda a las reservas. */}
               <Link asChild color="fg.muted" _hover={{ color: 'fg' }}>
-                <RouterLink to="/login">Ingresar</RouterLink>
+                {usuario ? <RouterLink to="/mis-reservas">Mis reservas</RouterLink> : <RouterLink to="/login">Ingresar</RouterLink>}
               </Link>
             </HStack>
             <Text fontSize="xs" color="fg.subtle">

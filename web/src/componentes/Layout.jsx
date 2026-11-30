@@ -148,7 +148,7 @@ export default function Layout() {
         </Container>
       </Box>
 
-      <Container as="main" flex="1" maxW="6xl" pb={{ base: 'calc(4.5rem + env(safe-area-inset-bottom))', md: '12' }}>
+      <Container as="main" flex="1" maxW="6xl" pb={{ base: '8', md: '12' }}>
         <Outlet />
       </Container>
 

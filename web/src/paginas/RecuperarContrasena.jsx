@@ -1,22 +1,29 @@
 import { useState } from 'react';
 import { Alert, Button, Field, Input, Link, Stack, Text } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router';
+import { api } from '../api.js';
 import PantallaAcceso from '../componentes/PantallaAcceso.jsx';
 
 export default function RecuperarContrasena() {
   const [email, setEmail] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
+  const [error, setError] = useState(null);
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault();
     if (!email) return;
     setEnviando(true);
-    // Simular el envio de recuperacion (mock / prototipo como requiere el TP)
-    setTimeout(() => {
-      setEnviando(false);
+    setError(null);
+    try {
+      // La API simula el envio (prototipo) y responde lo mismo exista o no el email.
+      await api.post('/auth/recuperar', { email: email.trim() });
       setEnviado(true);
-    }, 600);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -50,6 +57,14 @@ export default function RecuperarContrasena() {
       ) : (
         <form onSubmit={enviar} noValidate>
           <Stack gap="4">
+            {error && (
+              <Alert.Root status="error" borderRadius="lg" role="alert">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Description>{error}</Alert.Description>
+                </Alert.Content>
+              </Alert.Root>
+            )}
             <Field.Root required>
               <Field.Label>Email registrado</Field.Label>
               <Input
