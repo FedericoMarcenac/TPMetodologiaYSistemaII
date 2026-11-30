@@ -3,7 +3,7 @@ import { pool } from '../db.js';
 const COLUMNAS = `p.id, p.deporte, p.fecha, to_char(p.hora, 'HH24:MI') AS hora,
        p.jugadores_necesarios, p.jugadores_actuales, p.estado, p.creador_id,
        p.jugadores_actuales >= p.jugadores_necesarios AS completo,
-       c.id AS cancha_id, c.nombre AS cancha,
+       c.id AS cancha_id, c.nombre AS cancha, c.capacidad,
        k.id AS complejo_id, k.nombre AS complejo`;
 
 const ORIGEN = `FROM partido p
