@@ -7,7 +7,8 @@ export async function listar({ deporte, complejoId, q, page, limit, sortBy = 'id
        JOIN complejo_deportivo cd ON cd.id = c.complejo_id
       WHERE ($1::text IS NULL OR c.deporte = $1)
         AND ($2::int  IS NULL OR c.complejo_id = $2)
-        AND ($3::text IS NULL OR c.nombre ILIKE '%' || $3 || '%' OR cd.nombre ILIKE '%' || $3 || '%')`;
+        AND ($3::text IS NULL OR c.nombre ILIKE '%' || $3 || '%' OR cd.nombre ILIKE '%' || $3 || '%' OR c.deporte ILIKE '%' || $3 || '%')
+        AND c.estado <> 'inactiva'`;
 
   const direccion = order?.toLowerCase() === 'desc' ? 'DESC' : 'ASC';
   const camposValidos = { id: 'c.id', nombre: 'c.nombre', precio_por_hora: 'c.precio_por_hora', capacidad: 'c.capacidad' };
@@ -27,7 +28,8 @@ export async function listar({ deporte, complejoId, q, page, limit, sortBy = 'id
          JOIN complejo_deportivo cd ON cd.id = c.complejo_id
         WHERE ($1::text IS NULL OR c.deporte = $1)
           AND ($2::int  IS NULL OR c.complejo_id = $2)
-          AND ($3::text IS NULL OR c.nombre ILIKE '%' || $3 || '%' OR cd.nombre ILIKE '%' || $3 || '%')`,
+          AND ($3::text IS NULL OR c.nombre ILIKE '%' || $3 || '%' OR cd.nombre ILIKE '%' || $3 || '%' OR c.deporte ILIKE '%' || $3 || '%')
+          AND c.estado <> 'inactiva'`,
       params,
     );
     const total = countRes.rows[0].total;
