@@ -36,6 +36,12 @@ export async function actualizarCancha(id, { nombre, deporte, capacidad, precio_
   return rows[0];
 }
 
+// Baja logica: un DELETE borraria en cascada las reservas y partidos de la cancha.
+export async function eliminarCancha(id) {
+  const { rows } = await pool.query("UPDATE cancha SET estado = 'inactiva' WHERE id = $1 RETURNING *", [id]);
+  return rows[0];
+}
+
 export async function listarReservasDelDia(complejoId, fecha) {
   const { rows } = await pool.query(
     `SELECT r.id, r.fecha, to_char(r.hora_inicio, 'HH24:MI') AS hora_inicio,

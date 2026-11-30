@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Alert, Avatar, Badge, Button, Card, HStack, Progress, SimpleGrid, Stack, Text } from '@chakra-ui/react';
-import { ArrowLeft, CalendarDays, Clock, Crown, MapPin, SearchX } from 'lucide-react';
+import { Alert, Avatar, Badge, Button, Card, Dialog, Field, HStack, Input, Portal, Progress, SimpleGrid, Stack, Tabs, Text } from '@chakra-ui/react';
+import { ArrowLeft, CalendarDays, CalendarX, Clock, Crown, MapPin, Pencil, SearchX } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
 import { api } from '../api.js';
 import { useCarga } from '../useCarga.js';
@@ -74,6 +74,83 @@ function Participantes({ partido, usuarioId }) {
   );
 }
 
+const MINIMO_JUGADORES = 2;
+
+// El cupo va de los que ya se anotaron (y nunca menos de 2) a la capacidad de la cancha; la API lo vuelve a controlar.
+function EditarCupo({ partido, onCambio }) {
+  const minimo = Math.max(MINIMO_JUGADORES, partido.jugadores_actuales);
+  const [abierto, setAbierto] = useState(false);
+  const [valor, setValor] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState(null);
+
+  function cambiarAbierto(e) {
+    setAbierto(e.open);
+    setError(null);
+    if (e.open) setValor(String(partido.jugadores_necesarios));
+  }
+
+  async function guardar(evento) {
+    evento.preventDefault();
+    setEnviando(true);
+    setError(null);
+    try {
+      await api.patch(`/partidos/${partido.id}`, { jugadores_necesarios: Number(valor) });
+      setAbierto(false);
+      avisar('Cupo actualizado');
+      onCambio();
+    } catch (e) {
+      // Por ejemplo, 409 si alguien se sumo mientras tanto y el cupo nuevo quedaba corto.
+      setError(e.message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Dialog.Root open={abierto} onOpenChange={cambiarAbierto} placement="center">
+      <Dialog.Trigger asChild>
+        <Button variant="outline" size="lg" w={{ base: 'full', sm: 'auto' }}><Pencil /> Editar cupo</Button>
+      </Dialog.Trigger>
+      <Portal>
+        <Dialog.Backdrop />
+        <Dialog.Positioner px="4">
+          <Dialog.Content>
+            <form onSubmit={guardar} noValidate>
+              <Dialog.Header>
+                <Dialog.Title>Editar cupo</Dialog.Title>
+              </Dialog.Header>
+              <Dialog.Body>
+                <Field.Root invalid={Boolean(error)}>
+                  <Field.Label>Jugadores necesarios</Field.Label>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={minimo}
+                    max={partido.capacidad}
+                    value={valor}
+                    onChange={(e) => setValor(e.target.value)}
+                  />
+                  <Field.HelperText>
+                    Entre {minimo} y {partido.capacidad}, la capacidad de la cancha. Ya hay {partido.jugadores_actuales} anotados.
+                  </Field.HelperText>
+                  {error && <Field.ErrorText role="alert">{error}</Field.ErrorText>}
+                </Field.Root>
+              </Dialog.Body>
+              <Dialog.Footer>
+                <Dialog.ActionTrigger asChild>
+                  <Button variant="outline" disabled={enviando}>Volver</Button>
+                </Dialog.ActionTrigger>
+                <Button type="submit" loading={enviando}>Guardar</Button>
+              </Dialog.Footer>
+            </form>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
+  );
+}
+
 function Acciones({ partido, usuario, onCambio }) {
   const location = useLocation();
   const [enviando, setEnviando] = useState(false);
@@ -99,11 +176,17 @@ function Acciones({ partido, usuario, onCambio }) {
     onCambio();
   }
 
+  async function cancelarPartido() {
+    await api.delete(`/partidos/${partido.id}`);
+    avisar('Partido cancelado');
+    onCambio();
+  }
+
   if (partido.estado === 'cancelado') {
     return (
       <Alert.Root status="error" borderRadius="lg">
         <Alert.Indicator />
-        <Alert.Title>Este partido se canceló porque se canceló la reserva de la cancha.</Alert.Title>
+        <Alert.Title>Este partido está cancelado: ya no busca jugadores.</Alert.Title>
       </Alert.Root>
     );
   }
@@ -119,10 +202,23 @@ function Acciones({ partido, usuario, onCambio }) {
   }
   if (usuario.id === partido.creador_id) {
     return (
-      <Text color="fg.muted">
-        Sos quien organiza este partido. Si no se juega, cancelá la reserva desde{' '}
-        <Link to="/mis-reservas"><Text as="span" color="brand.fg" fontWeight="600">Mis reservas</Text></Link>.
-      </Text>
+      <Stack gap="3">
+        <Text color="fg.muted">Sos quien organiza este partido.</Text>
+        <Stack direction={{ base: 'column', sm: 'row' }} gap="3">
+          <EditarCupo partido={partido} onCambio={onCambio} />
+          <ConfirmarAccion
+            titulo="¿Cancelar el partido?"
+            descripcion="Deja de aparecer en la lista y nadie más se puede sumar. Tu reserva de la cancha sigue en pie."
+            textoConfirmar="Cancelar partido"
+            peligro
+            onConfirmar={cancelarPartido}
+          >
+            <Button variant="outline" colorPalette="red" size="lg" w={{ base: 'full', sm: 'auto' }}>
+              <CalendarX /> Cancelar partido
+            </Button>
+          </ConfirmarAccion>
+        </Stack>
+      </Stack>
     );
   }
   if (anotado) {
@@ -190,28 +286,99 @@ export default function Partido() {
         <EstadoPartido partido={partido} />
       </Encabezado>
 
-      <SimpleGrid columns={{ base: 1, md: 2 }} gap="4" alignItems="start">
-        <Card.Root variant="outline">
-          <Card.Body gap="5">
-            <Stack gap="2">
-              <HStack gap="2"><CalendarDays size={18} aria-hidden="true" /><Text>{fechaLarga(partido.fecha)}</Text></HStack>
-              <HStack gap="2"><Clock size={18} aria-hidden="true" /><Text>{partido.hora} h</Text></HStack>
-              <HStack gap="2"><MapPin size={18} aria-hidden="true" /><Text>{partido.complejo}</Text></HStack>
-            </Stack>
-            <Cupo partido={partido} />
-            <Acciones partido={partido} usuario={usuario} onCambio={recargar} />
-          </Card.Body>
-        </Card.Root>
+      <Tabs.Root defaultValue="partido" variant="line" mb="6">
+        <Tabs.List>
+          <Tabs.Trigger value="partido">Partido y Participantes</Tabs.Trigger>
+          <Tabs.Trigger value="detalle">Ficha del Registro (Formulario)</Tabs.Trigger>
+        </Tabs.List>
 
-        <Card.Root variant="outline">
-          <Card.Header>
-            <Card.Title fontFamily="heading" fontSize="xl">Quiénes juegan</Card.Title>
-          </Card.Header>
-          <Card.Body>
-            <Participantes partido={partido} usuarioId={usuario?.id} />
-          </Card.Body>
-        </Card.Root>
-      </SimpleGrid>
+        <Tabs.Content value="partido" pt="4">
+          <SimpleGrid columns={{ base: 1, md: 2 }} gap="4" alignItems="start">
+            <Card.Root variant="outline">
+              <Card.Body gap="5">
+                <Stack gap="2">
+                  <HStack gap="2"><CalendarDays size={18} aria-hidden="true" /><Text>{fechaLarga(partido.fecha)}</Text></HStack>
+                  <HStack gap="2"><Clock size={18} aria-hidden="true" /><Text>{partido.hora} h</Text></HStack>
+                  <HStack gap="2"><MapPin size={18} aria-hidden="true" /><Text>{partido.complejo}</Text></HStack>
+                </Stack>
+                <Cupo partido={partido} />
+                <Acciones partido={partido} usuario={usuario} onCambio={recargar} />
+              </Card.Body>
+            </Card.Root>
+
+            <Card.Root variant="outline">
+              <Card.Header>
+                <Card.Title fontFamily="heading" fontSize="xl">Quiénes juegan</Card.Title>
+              </Card.Header>
+              <Card.Body>
+                <Participantes partido={partido} usuarioId={usuario?.id} />
+              </Card.Body>
+            </Card.Root>
+          </SimpleGrid>
+        </Tabs.Content>
+
+        <Tabs.Content value="detalle" pt="4">
+          <Card.Root variant="outline">
+            <Card.Header>
+              <Card.Title>Detalle del registro: Partido #{partido.id}</Card.Title>
+              <Card.Description>Visualización estructurada en formulario de todos los atributos de la entidad Partido.</Card.Description>
+            </Card.Header>
+            <Card.Body>
+              <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+                <Field.Root>
+                  <Field.Label>ID de Partido</Field.Label>
+                  <Input value={partido.id} readOnly bg="bg.muted" />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Deporte</Field.Label>
+                  <Input value={DEPORTES[partido.deporte] ?? partido.deporte} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Cancha Asignada</Field.Label>
+                  <Input value={partido.cancha} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Complejo Deportivo</Field.Label>
+                  <Input value={partido.complejo} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Fecha del Encuentro</Field.Label>
+                  <Input value={partido.fecha} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Horario</Field.Label>
+                  <Input value={`${partido.hora} h`} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Jugadores Actuales</Field.Label>
+                  <Input value={`${partido.jugadores_actuales} jugadores anotados`} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Cupo Total Requerido</Field.Label>
+                  <Input value={`${partido.jugadores_necesarios} jugadores`} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Estado del Partido</Field.Label>
+                  <Input value={partido.estado} readOnly />
+                </Field.Root>
+              </SimpleGrid>
+            </Card.Body>
+            <Card.Footer justify="space-between" borderTopWidth="1px" pt="4">
+              <Button asChild variant="outline">
+                <Link to="/partidos">Volver a lista de partidos</Link>
+              </Button>
+            </Card.Footer>
+          </Card.Root>
+        </Tabs.Content>
+      </Tabs.Root>
     </>
   );
 }

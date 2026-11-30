@@ -1,0 +1,1494 @@
+{
+  "info": {
+    "name": "Turnito - TP Metodología y Sistemas II",
+    "description": "Todas las rutas de la API de Turnito, por entidad y alumno.\n\nSe corre entera en orden (Run collection): cada pedido guarda en las variables de la colección los tokens y los ids que usan los siguientes, y las fechas se calculan solas, así que no vence. Las bajas van al final y solo tocan lo que creó la misma corrida.\n\nElegir el entorno `Turnito local` (API en Docker, http://localhost:3000) o `Turnito dev` (API publicada). Todas las respuestas tienen la forma `{ msg, code, data }`; los listados con `page` y `limit` suman `paginacion`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "const hoy = new Date(Date.now() - 3 * 3600 * 1000);",
+          "pm.collectionVariables.set('fecha_hoy', hoy.toISOString().slice(0, 10));"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_backend",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token_jugador",
+      "value": ""
+    },
+    {
+      "key": "token_fede",
+      "value": ""
+    },
+    {
+      "key": "token_admin",
+      "value": ""
+    },
+    {
+      "key": "fecha_hoy",
+      "value": ""
+    },
+    {
+      "key": "fecha_turno",
+      "value": ""
+    },
+    {
+      "key": "hora_turno",
+      "value": ""
+    },
+    {
+      "key": "cancha_id",
+      "value": ""
+    },
+    {
+      "key": "reserva_id",
+      "value": ""
+    },
+    {
+      "key": "partido_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Autenticación",
+      "description": "Login de los tres usuarios que usa la colección, registro y sesión.",
+      "item": [
+        {
+          "name": "Login - Jugador (Ignacio)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_jugador', pm.response.json().data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/auth/login",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Inicia sesión y guarda el token en `token_jugador`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jugador@turnito.com\",\n  \"password\": \"turnito123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login - Jugador (Fede)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_fede', pm.response.json().data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/auth/login",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Inicia sesión y guarda el token en `token_fede`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"fede@turnito.com\",\n  \"password\": \"turnito123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login - Administrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_admin', pm.response.json().data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/auth/login",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Inicia sesión y guarda el token en `token_admin`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@turnito.com\",\n  \"password\": \"turnito123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registrar jugador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('devuelve un token', () => pm.expect(pm.response.json().data.token).to.be.a('string'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/auth/registrar",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registrar"
+              ]
+            },
+            "description": "Crea siempre un jugador. El email lleva `{{$timestamp}}` para no repetirse entre corridas.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Lucas\",\n  \"apellido\": \"Gómez\",\n  \"email\": \"lucas{{$timestamp}}@ejemplo.com\",\n  \"password\": \"turnito123\",\n  \"telefono\": \"291-4000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mi usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('es jugador', () => pm.expect(pm.response.json().data.rol).to.eql('jugador'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/auth/yo",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "yo"
+              ]
+            },
+            "description": "El usuario logueado."
+          }
+        },
+        {
+          "name": "Login con contraseña incorrecta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/auth/login",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Error esperado: 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jugador@turnito.com\",\n  \"password\": \"otra\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Canchas y complejos (Ulises Fossati)",
+      "description": "Listado público y alta y edición desde el panel del administrador.",
+      "item": [
+        {
+          "name": "Listar complejos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/complejos",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "complejos"
+              ]
+            },
+            "description": "Complejos con su horario."
+          }
+        },
+        {
+          "name": "Listar canchas (paginado y búsqueda)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('trae data y paginacion', () => {",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "    pm.expect(json.paginacion).to.have.property('total');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/canchas?page=1&limit=10&sortBy=id&order=asc&q=futbol",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "canchas"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "id"
+                },
+                {
+                  "key": "order",
+                  "value": "asc"
+                },
+                {
+                  "key": "q",
+                  "value": "futbol"
+                }
+              ]
+            },
+            "description": "`q` busca por nombre, complejo o deporte."
+          }
+        },
+        {
+          "name": "Detalle de cancha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/canchas/1",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "canchas",
+                "1"
+              ]
+            },
+            "description": "Una cancha con su complejo."
+          }
+        },
+        {
+          "name": "Disponibilidad de hoy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae turnos', () => pm.expect(pm.response.json().data).to.be.an('array').that.is.not.empty);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/canchas/1/disponibilidad?fecha={{fecha_hoy}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "canchas",
+                "1",
+                "disponibilidad"
+              ],
+              "query": [
+                {
+                  "key": "fecha",
+                  "value": "{{fecha_hoy}}"
+                }
+              ]
+            },
+            "description": "Turnos de una hora con estado `libre`, `ocupado` o `pasado`."
+          }
+        },
+        {
+          "name": "Admin - Mi complejo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/admin/complejo",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "complejo"
+              ]
+            },
+            "description": "El complejo del administrador logueado."
+          }
+        },
+        {
+          "name": "Admin - Canchas del complejo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/admin/canchas",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "canchas"
+              ]
+            },
+            "description": "Las canchas que edita el administrador."
+          }
+        },
+        {
+          "name": "Admin - Crear cancha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('cancha_id', pm.response.json().data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/admin/canchas",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "canchas"
+              ]
+            },
+            "description": "Guarda el id en `cancha_id`; la baja va al final.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cancha de prueba Postman\",\n  \"deporte\": \"futbol\",\n  \"capacidad\": 10,\n  \"precio_por_hora\": 20000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin - Editar cancha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('cambió el precio', () => pm.expect(pm.response.json().data.precio_por_hora).to.eql(22000));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/admin/canchas/{{cancha_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "canchas",
+                "{{cancha_id}}"
+              ]
+            },
+            "description": "Edita la cancha recién creada.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cancha de prueba Postman (editada)\",\n  \"deporte\": \"futbol\",\n  \"capacidad\": 10,\n  \"precio_por_hora\": 22000,\n  \"estado\": \"disponible\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Jugador no puede crear canchas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/admin/canchas",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "canchas"
+              ]
+            },
+            "description": "Error esperado: 403 sin rol de administrador.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"No va\",\n  \"deporte\": \"futbol\",\n  \"capacidad\": 10,\n  \"precio_por_hora\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Reservas (Federico Marcenac)",
+      "description": "Reservar un turno, mis reservas y la agenda del administrador.",
+      "item": [
+        {
+          "name": "Crear reserva",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const dias = 30 + Math.floor(Math.random() * 300);",
+                  "const dia = new Date(Date.now() - 3 * 3600 * 1000 + dias * 86400000);",
+                  "pm.collectionVariables.set('fecha_turno', dia.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set('hora_turno', String(10 + Math.floor(Math.random() * 12)).padStart(2, '0') + ':00');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('reserva_id', pm.response.json().data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/reservas",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            },
+            "description": "Reserva un turno al azar en la Cancha 1 (lo calcula el pre-request) y guarda el id en `reserva_id`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cancha_id\": 1,\n  \"fecha\": \"{{fecha_turno}}\",\n  \"hora\": \"{{hora_turno}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mis reservas (paginado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('trae data y paginacion', () => {",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "    pm.expect(json.paginacion).to.have.property('total');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/reservas/mias?page=1&limit=10&sortBy=id&order=desc",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "mias"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "id"
+                },
+                {
+                  "key": "order",
+                  "value": "desc"
+                }
+              ]
+            },
+            "description": "Las reservas del jugador logueado."
+          }
+        },
+        {
+          "name": "Detalle de reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/reservas/{{reserva_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{reserva_id}}"
+              ]
+            },
+            "description": "La reserva recién creada."
+          }
+        },
+        {
+          "name": "Admin - Reservas del día",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('incluye la reserva creada', () => pm.expect(pm.response.json().data.map(r => r.id)).to.include(Number(pm.collectionVariables.get('reserva_id'))));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/admin/reservas?fecha={{fecha_turno}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "reservas"
+              ],
+              "query": [
+                {
+                  "key": "fecha",
+                  "value": "{{fecha_turno}}"
+                }
+              ]
+            },
+            "description": "La agenda del complejo el día de la reserva creada."
+          }
+        },
+        {
+          "name": "Reservar el mismo turno otra vez",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_fede}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/reservas",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            },
+            "description": "Error esperado: 409, el turno ya está ocupado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cancha_id\": 1,\n  \"fecha\": \"{{fecha_turno}}\",\n  \"hora\": \"{{hora_turno}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Partidos (Ignacio Alvarado)",
+      "description": "Publicar un partido desde la reserva, sumarse, editar el cupo y bajarse.",
+      "item": [
+        {
+          "name": "Publicar partido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('partido_id', pm.response.json().data.id);",
+                  "pm.test('el creador queda anotado', () => pm.expect(pm.response.json().data.jugadores_actuales).to.eql(1));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "partidos"
+              ]
+            },
+            "description": "Publica la reserva creada y guarda el id en `partido_id`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reserva_id\": \"{{reserva_id}}\",\n  \"jugadores_necesarios\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar partidos (paginado y búsqueda)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('trae data y paginacion', () => {",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "    pm.expect(json.paginacion).to.have.property('total');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos?page=1&limit=10&sortBy=fecha&order=asc&q=futbol",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "partidos"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "fecha"
+                },
+                {
+                  "key": "order",
+                  "value": "asc"
+                },
+                {
+                  "key": "q",
+                  "value": "futbol"
+                }
+              ]
+            },
+            "description": "`q` busca por cancha, complejo o deporte."
+          }
+        },
+        {
+          "name": "Detalle de partido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae participantes', () => pm.expect(pm.response.json().data.participantes).to.have.lengthOf(1));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/{{partido_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "partidos",
+                "{{partido_id}}"
+              ]
+            },
+            "description": "El partido con sus participantes."
+          }
+        },
+        {
+          "name": "Sumarse (Fede)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('son dos', () => pm.expect(pm.response.json().data.jugadores_actuales).to.eql(2));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_fede}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/{{partido_id}}/participantes",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "partidos",
+                "{{partido_id}}",
+                "participantes"
+              ]
+            },
+            "description": "Otro jugador se suma."
+          }
+        },
+        {
+          "name": "Sumarse dos veces",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_fede}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/{{partido_id}}/participantes",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "partidos",
+                "{{partido_id}}",
+                "participantes"
+              ]
+            },
+            "description": "Error esperado: 409."
+          }
+        },
+        {
+          "name": "Editar cupo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('cupo 8', () => pm.expect(pm.response.json().data.jugadores_necesarios).to.eql(8));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/{{partido_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "partidos",
+                "{{partido_id}}"
+              ]
+            },
+            "description": "Solo el creador; entre los anotados y la capacidad de la cancha.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jugadores_necesarios\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Editar cupo por debajo de los anotados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/{{partido_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "partidos",
+                "{{partido_id}}"
+              ]
+            },
+            "description": "Error esperado: 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jugadores_necesarios\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Otro jugador no puede editar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_fede}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/{{partido_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "partidos",
+                "{{partido_id}}"
+              ]
+            },
+            "description": "Error esperado: 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jugadores_necesarios\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Bajarse (Fede)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('vuelve a uno', () => pm.expect(pm.response.json().data.jugadores_actuales).to.eql(1));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_fede}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/{{partido_id}}/participantes",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "partidos",
+                "{{partido_id}}",
+                "participantes"
+              ]
+            },
+            "description": "Fede deja su lugar."
+          }
+        },
+        {
+          "name": "Partido inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/999999",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "partidos",
+                "999999"
+              ]
+            },
+            "description": "Error esperado: 404."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Bajas (al final)",
+      "description": "Bajas lógicas de lo que creó esta corrida, en orden: partido, reserva y cancha.",
+      "item": [
+        {
+          "name": "Cancelar partido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('cancelado', () => pm.expect(pm.response.json().data.estado).to.eql('cancelado'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/{{partido_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "partidos",
+                "{{partido_id}}"
+              ]
+            },
+            "description": "Baja lógica: queda `cancelado` y la reserva sigue."
+          }
+        },
+        {
+          "name": "Cancelar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/reservas/{{reserva_id}}/cancelar",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{reserva_id}}",
+                "cancelar"
+              ]
+            },
+            "description": "Libera el turno."
+          }
+        },
+        {
+          "name": "Admin - Eliminar cancha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/admin/canchas/{{cancha_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "canchas",
+                "{{cancha_id}}"
+              ]
+            },
+            "description": "Baja lógica: la cancha creada queda `inactiva`."
+          }
+        }
+      ]
+    }
+  ]
+}

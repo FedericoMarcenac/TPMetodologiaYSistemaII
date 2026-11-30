@@ -10,7 +10,7 @@ export function listarComplejos() {
   return complejoRepository.listar();
 }
 
-export function listar({ deporte, complejo_id }) {
+export function listar({ deporte, complejo_id, q, page, limit, sortBy, order } = {}) {
   if (deporte !== undefined && !DEPORTES.includes(deporte)) {
     throw new HttpError(400, `El deporte tiene que ser ${DEPORTES.join(', ')}`);
   }
@@ -19,7 +19,13 @@ export function listar({ deporte, complejo_id }) {
     complejoId = Number(complejo_id);
     if (!Number.isInteger(complejoId)) throw new HttpError(400, 'El complejo no es válido');
   }
-  return canchaRepository.listar({ deporte, complejoId });
+  return canchaRepository.listar({ deporte, complejoId, q, page, limit, sortBy, order });
+}
+
+export async function obtener(id) {
+  const cancha = await canchaRepository.buscarPorId(Number(id) || 0);
+  if (!cancha) throw new HttpError(404, 'No existe esa cancha');
+  return cancha;
 }
 
 export async function disponibilidad(id, fecha) {

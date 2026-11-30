@@ -62,3 +62,12 @@ export async function perfil(id) {
   if (!usuario) throw new HttpError(401, 'La sesión no es válida o venció. Volvé a entrar');
   return usuario;
 }
+
+// Recuperar contraseña simulado (es un prototipo: no se manda ningun mail).
+// Responde lo mismo exista o no el email, asi nadie puede usarlo para averiguar quien esta registrado.
+// Por eso tampoco consulta la base: no hay nada que filtrar en la respuesta.
+export function recuperar(datos) {
+  requerir(datos, ['email']);
+  if (!EMAIL.test(String(datos.email).trim())) throw new HttpError(400, 'El email no es válido');
+  return { enviado: true };
+}

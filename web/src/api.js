@@ -5,11 +5,15 @@ export class ErrorApi extends Error {
   }
 }
 
+// En el front publicado, VITE_API_URL apunta a la API (por ejemplo https://turnito-api.vercel.app).
+// En local queda vacia y los pedidos van a /api del mismo origen, que Vite reenvia a la API.
+const BASE = `${(import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')}/api`;
+
 async function pedir(metodo, ruta, datos) {
   const token = localStorage.getItem('token');
   let respuesta;
   try {
-    respuesta = await fetch(`/api${ruta}`, {
+    respuesta = await fetch(`${BASE}${ruta}`, {
       method: metodo,
       headers: {
         ...(datos !== undefined && { 'Content-Type': 'application/json' }),
@@ -29,15 +33,20 @@ async function pedir(metodo, ruta, datos) {
       localStorage.removeItem('usuario');
       window.dispatchEvent(new Event('sesion-vencida'));
     }
-    throw new ErrorApi(respuesta.status, cuerpo?.error ?? 'Algo salió mal. Probá de nuevo');
+    throw new ErrorApi(respuesta.status, cuerpo?.msg ?? 'Algo salió mal. Probá de nuevo');
   }
   return cuerpo;
 }
 
+// La API responde { msg, code, data }: las pantallas reciben solo data.
+const soloDatos = async (pedido) => (await pedido).data;
+
 export const api = {
-  get: (ruta) => pedir('GET', ruta),
-  post: (ruta, datos = {}) => pedir('POST', ruta, datos),
-  put: (ruta, datos = {}) => pedir('PUT', ruta, datos),
-  patch: (ruta, datos = {}) => pedir('PATCH', ruta, datos),
-  delete: (ruta) => pedir('DELETE', ruta),
+  get: (ruta) => soloDatos(pedir('GET', ruta)),
+  post: (ruta, cuerpo = {}) => soloDatos(pedir('POST', ruta, cuerpo)),
+  put: (ruta, cuerpo = {}) => soloDatos(pedir('PUT', ruta, cuerpo)),
+  patch: (ruta, cuerpo = {}) => soloDatos(pedir('PATCH', ruta, cuerpo)),
+  delete: (ruta) => soloDatos(pedir('DELETE', ruta)),
+  // Listados con ?page y ?limit: devuelve { data, paginacion }.
+  pagina: (ruta) => pedir('GET', ruta),
 };

@@ -20,9 +20,9 @@ const login = (email, password = 'turnito123') => request(app).post('/api/auth/l
 test('login con un usuario del seed devuelve token y usuario sin la contraseña', async () => {
   const res = await login('jugador@turnito.com');
   assert.equal(res.status, 200);
-  assert.ok(res.body.token);
-  assert.equal(res.body.usuario.email, 'jugador@turnito.com');
-  assert.equal(res.body.usuario.password_hash, undefined);
+  assert.ok(res.body.data.token);
+  assert.equal(res.body.data.usuario.email, 'jugador@turnito.com');
+  assert.equal(res.body.data.usuario.password_hash, undefined);
 });
 
 test('login ignora mayúsculas y espacios en el email', async () => {
@@ -35,7 +35,7 @@ test('contraseña incorrecta y email inexistente dan el mismo 401', async () => 
   const inexistente = await login('nadie@turnito.com');
   assert.equal(mala.status, 401);
   assert.equal(inexistente.status, 401);
-  assert.equal(mala.body.error, inexistente.body.error);
+  assert.equal(mala.body.msg, inexistente.body.msg);
 });
 
 test('registrar crea un jugador aunque pida otro rol, y puede entrar', async () => {
@@ -43,8 +43,8 @@ test('registrar crea un jugador aunque pida otro rol, y puede entrar', async () 
     nombre: 'Ana', apellido: 'Paz', email: 'ana@prueba.test', password: 'secreta1', rol: 'administrador',
   });
   assert.equal(res.status, 201);
-  assert.equal(res.body.usuario.rol, 'jugador');
-  assert.ok(res.body.token);
+  assert.equal(res.body.data.usuario.rol, 'jugador');
+  assert.ok(res.body.data.token);
   assert.equal((await login('ana@prueba.test', 'secreta1')).status, 200);
 });
 
@@ -53,13 +53,13 @@ test('registrar un email que ya existe: 409', async () => {
     nombre: 'Otro', apellido: 'Jugador', email: 'jugador@turnito.com', password: 'secreta1',
   });
   assert.equal(res.status, 409);
-  assert.equal(res.body.error, 'Ese email ya está registrado');
+  assert.equal(res.body.msg, 'Ese email ya está registrado');
 });
 
 test('registrar con datos faltantes o inválidos: 400', async () => {
   const sinDatos = await request(app).post('/api/auth/registrar').send({ email: 'x@prueba.test' });
   assert.equal(sinDatos.status, 400);
-  assert.match(sinDatos.body.error, /nombre, apellido, password/);
+  assert.match(sinDatos.body.msg, /nombre, apellido, password/);
 
   const emailMalo = await request(app).post('/api/auth/registrar').send({ nombre: 'A', apellido: 'B', email: 'sin-arroba', password: 'secreta1' });
   assert.equal(emailMalo.status, 400);
@@ -70,10 +70,10 @@ test('registrar con datos faltantes o inválidos: 400', async () => {
 
 test('GET /api/auth/yo con token devuelve el usuario', async () => {
   const { body } = await login('admin@turnito.com');
-  const res = await request(app).get('/api/auth/yo').set('Authorization', `Bearer ${body.token}`);
+  const res = await request(app).get('/api/auth/yo').set('Authorization', `Bearer ${body.data.token}`);
   assert.equal(res.status, 200);
-  assert.equal(res.body.rol, 'administrador');
-  assert.equal(res.body.complejo_id, 1);
+  assert.equal(res.body.data.rol, 'administrador');
+  assert.equal(res.body.data.complejo_id, 1);
 });
 
 test('GET /api/auth/yo sin token o con un token falso: 401', async () => {
@@ -87,8 +87,8 @@ test('requireRol deja pasar al administrador y frena al jugador con 403', async 
   prueba.get('/solo-admin', requireAuth, requireRol('administrador'), (req, res) => res.json(req.usuario));
   prueba.use(manejarErrores);
 
-  const admin = (await login('admin@turnito.com')).body.token;
-  const jugador = (await login('jugador@turnito.com')).body.token;
+  const admin = (await login('admin@turnito.com')).body.data.token;
+  const jugador = (await login('jugador@turnito.com')).body.data.token;
 
   const ok = await request(prueba).get('/solo-admin').set('Authorization', `Bearer ${admin}`);
   assert.equal(ok.status, 200);
