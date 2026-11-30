@@ -257,6 +257,7 @@ export default function Cancha() {
                       <FormularioCancha cancha={datos.cancha} onGuardada={recargar}>
                         <Button variant="outline">Editar</Button>
                       </FormularioCancha>
+                      {datos.cancha.estado !== 'inactiva' && (
                       <ConfirmarAccion
                         titulo={`Dar de baja ${datos.cancha.nombre}`}
                         descripcion="Queda inactiva: deja de aparecer en el listado y no se puede reservar. Las reservas que ya tiene se conservan."
@@ -270,6 +271,7 @@ export default function Cancha() {
                       >
                         <Button variant="outline" colorPalette="red">Eliminar</Button>
                       </ConfirmarAccion>
+                      )}
                     </HStack>
                   )}
                   <Button colorPalette="brand" onClick={() => setPestana('turnos')}>

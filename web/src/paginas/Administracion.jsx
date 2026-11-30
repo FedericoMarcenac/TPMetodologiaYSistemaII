@@ -145,7 +145,8 @@ function Resumen() {
   const numeros = [
     ['Reservas de hoy', datos ? confirmadas.length : '—'],
     ['Ingresos de hoy', datos ? pesos(confirmadas.reduce((suma, r) => suma + r.precio_total, 0)) : '—'],
-    ['Canchas disponibles', datos ? `${datos.canchas.filter((c) => c.estado === 'disponible').length} de ${datos.canchas.length}` : '—'],
+    // Las dadas de baja no cuentan en el total: ya no son parte del complejo.
+    ['Canchas disponibles', datos ? `${datos.canchas.filter((c) => c.estado === 'disponible').length} de ${datos.canchas.filter((c) => c.estado !== 'inactiva').length}` : '—'],
   ];
 
   return (
