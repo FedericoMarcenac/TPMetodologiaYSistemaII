@@ -12,6 +12,10 @@ router.post('/login', async (req, res) => {
   res.json(await authService.login(req.body));
 });
 
+router.post('/recuperar', (req, res) => {
+  res.json(authService.recuperar(req.body));
+});
+
 router.get('/yo', requireAuth, async (req, res) => {
   res.json(await authService.perfil(req.usuario.id));
 });

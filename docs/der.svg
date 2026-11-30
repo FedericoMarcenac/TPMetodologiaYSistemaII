@@ -89,7 +89,7 @@
 
   <!-- 5. PARTIDO -->
   <g transform="translate(850, 360)">
-    <rect width="300" height="230" class="card-bg" />
+    <rect width="300" height="280" class="card-bg" />
     <path d="M 0 8 Q 0 0 8 0 L 292 0 Q 300 0 300 8 L 300 36 L 0 36 Z" fill="#4338ca" />
     <text x="14" y="24" class="table-title">partido</text>
     
@@ -101,6 +101,8 @@
     <text x="14" y="170" class="col-norm">jugadores_necesarios</text><text x="180" y="170" class="col-type">INT NOT NULL</text>
     <text x="14" y="192" class="col-norm">jugadores_actuales</text><text x="180" y="192" class="col-type">INT DEFAULT 0</text>
     <text x="14" y="214" class="col-norm">estado</text><text x="180" y="214" class="col-type">abierto|cancelado</text>
+    <text x="14" y="236" class="col-norm">creado_en</text><text x="180" y="236" class="col-type">TIMESTAMPTZ</text>
+    <text x="14" y="258" class="col-fk">🔗 creador_id</text><text x="180" y="258" class="col-type">INT (FK)</text>
   </g>
 
   <!-- 6. PARTICIPANTE_PARTIDO -->
@@ -112,7 +114,7 @@
     <text x="14" y="60" class="col-pk">🔑 id</text><text x="180" y="60" class="col-type">SERIAL (PK)</text>
     <text x="14" y="82" class="col-fk">🔗 partido_id</text><text x="180" y="82" class="col-type">INT (FK)</text>
     <text x="14" y="104" class="col-fk">🔗 usuario_id</text><text x="180" y="104" class="col-type">INT (FK)</text>
-    <text x="14" y="126" class="col-norm">agregado_en</text><text x="180" y="126" class="col-type">TIMESTAMPTZ</text>
+    <text x="14" y="126" class="col-norm">fecha_union</text><text x="180" y="126" class="col-type">TIMESTAMPTZ</text>
   </g>
 
   <!-- Connectors / Lines -->
@@ -142,6 +144,10 @@
 
   <!-- usuario -> participante_partido (1 to N) -->
   <path d="M 280 360 C 350 320, 800 240, 850 200" class="relation-line" marker-end="url(#arrow)" />
+
+  <!-- usuario -> partido (1 to N): el usuario que organiza el partido (creador_id) -->
+  <path d="M 190 590 L 190 670 L 1000 670 L 1000 640" class="relation-line-solid" marker-end="url(#arrow)" />
+  <text x="520" y="660" class="col-type">organiza (1:N) · partido.creador_id</text>
 
   <!-- Footnote -->
   <text x="50" y="730" class="subtitle">* Restricción GiST EXCLUDE en reserva: evita superposición horaria exacta o parcial por cancha.</text>

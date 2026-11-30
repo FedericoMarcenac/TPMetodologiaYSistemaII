@@ -13,6 +13,7 @@ erDiagram
     usuario ||--o{ reserva : "realiza (1:N)"
     cancha ||--o{ reserva : "es reservada (1:N)"
     reserva ||--o| partido : "se publica como (1:1)"
+    usuario ||--o{ partido : "organiza (1:N)"
     partido ||--o{ participante_partido : "tiene (1:N)"
     usuario ||--o{ participante_partido : "se suma a (1:N)"
 
@@ -55,6 +56,7 @@ erDiagram
         TIME hora_fin "GENERATED"
         NUMERIC precio_total
         TEXT estado
+        TIMESTAMPTZ creada_en
         INT usuario_id FK
         INT cancha_id FK
     }
@@ -68,13 +70,15 @@ erDiagram
         INT jugadores_necesarios
         INT jugadores_actuales "TRIGGER"
         TEXT estado
+        TIMESTAMPTZ creado_en
+        INT creador_id FK
     }
 
     participante_partido {
         SERIAL id PK
         INT partido_id FK
         INT usuario_id FK
-        TIMESTAMPTZ agregado_en
+        TIMESTAMPTZ fecha_union
     }
 ```
 
@@ -86,7 +90,7 @@ erDiagram
    `fecha`, `hora_inicio` y `hora_fin` se calculan a partir de `inicio` y `fin` con la zona horaria `America/Argentina/Buenos_Aires`.
 3. **Triggers de sincronización y control de concurrencia**:
    - `trg_partido_datos`: Completa automáticamente deporte, fecha y hora desde la reserva asociada.
-   - `trg_partido_creador`: Anota automáticamente al usuario creador de la reserva como primer participante.
+   - `trg_partido_creador`: Anota automáticamente al creador del partido (`creador_id`) como primer participante.
    - `trg_participante_cambio`: Recalcula `jugadores_actuales` de forma atómica en cada alta o baja.
    - `trg_participante_cupo`: Bloquea con `FOR UPDATE` el partido antes de insertar un participante para garantizar que nunca se sobrepase `jugadores_necesarios` aún ante peticiones simultáneas.
    - `trg_reserva_cancelada`: Si una reserva se cancela, cancela automáticamente el partido asociado.
