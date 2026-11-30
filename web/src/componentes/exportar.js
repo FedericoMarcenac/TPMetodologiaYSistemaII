@@ -27,6 +27,12 @@ export function exportarCSV(nombreArchivo, columnas, filas) {
   URL.revokeObjectURL(url);
 }
 
+// Escapa & < > " ' antes de meter un valor en el HTML del reporte: un nombre con < no tiene que romperlo.
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export function escaparHtml(valor) {
+  return String(valor ?? '').replace(/[&<>"']/g, (caracter) => ESCAPES[caracter]);
+}
+
 export function exportarPDF(titulo, columnas, filas) {
   if (!filas || filas.length === 0) return;
 
@@ -39,7 +45,7 @@ export function exportarPDF(titulo, columnas, filas) {
         `<tr>${columnas
           .map((c) => {
             const val = typeof c.campo === 'function' ? c.campo(fila) : fila[c.campo];
-            return `<td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">${val ?? ''}</td>`;
+            return `<td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">${escaparHtml(val)}</td>`;
           })
           .join('')}</tr>`,
     )
@@ -50,7 +56,7 @@ export function exportarPDF(titulo, columnas, filas) {
     <html lang="es">
     <head>
       <meta charset="utf-8">
-      <title>${titulo}</title>
+      <title>${escaparHtml(titulo)}</title>
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 24px; color: #1e293b; }
         h1 { margin-bottom: 4px; font-size: 20px; color: #0f172a; }
@@ -63,12 +69,12 @@ export function exportarPDF(titulo, columnas, filas) {
       </style>
     </head>
     <body>
-      <h1>${titulo}</h1>
+      <h1>${escaparHtml(titulo)}</h1>
       <p>Generado el ${new Date().toLocaleDateString('es-AR')} a las ${new Date().toLocaleTimeString('es-AR')}</p>
       <table>
         <thead>
           <tr>
-            ${columnas.map((c) => `<th>${c.titulo}</th>`).join('')}
+            ${columnas.map((c) => `<th>${escaparHtml(c.titulo)}</th>`).join('')}
           </tr>
         </thead>
         <tbody>
