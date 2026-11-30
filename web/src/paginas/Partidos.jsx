@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge, Box, Button, Card, HStack, IconButton, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react';
 import { CalendarDays, Clock, LayoutGrid, List, MapPin, Plus, Users } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
@@ -144,37 +144,43 @@ export default function Partidos() {
   const deporte = DEPORTES[params.get('deporte')] ? params.get('deporte') : '';
 
   const [busqueda, setBusqueda] = useState('');
+  const [q, setQ] = useState('');
   const [limite, setLimite] = useState(10);
   const [pagina, setPagina] = useState(1);
   const [vista, setVista] = useState('tarjetas'); // 'tarjetas' | 'tabla'
 
-  const { datos, cargando, error, recargar } = useCarga(
-    () => api.get(deporte ? `/partidos?deporte=${deporte}` : '/partidos'),
-    [deporte],
-  );
+  // La busqueda va a la API cuando se deja de escribir 300 ms, no con cada tecla.
+  useEffect(() => {
+    const espera = setTimeout(() => setQ(busqueda.trim()), 300);
+    return () => clearTimeout(espera);
+  }, [busqueda]);
+
+  // Los mismos filtros sirven para la pagina que se ve y para exportar todo lo encontrado.
+  function filtros() {
+    const consulta = new URLSearchParams();
+    if (deporte) consulta.set('deporte', deporte);
+    if (q) consulta.set('q', q);
+    return consulta;
+  }
+
+  // El paginado y la busqueda los resuelve la API: la pantalla pide solo la pagina que muestra.
+  const { datos, cargando, error, recargar } = useCarga(() => {
+    const consulta = filtros();
+    consulta.set('page', pagina);
+    consulta.set('limit', limite);
+    return api.pagina(`/partidos?${consulta}`);
+  }, [deporte, q, limite, pagina]);
 
   function elegirDeporte(valor) {
     setParams(valor ? { deporte: valor } : {}, { replace: true });
     setPagina(1);
   }
 
-  // Filtrado por busqueda textual
-  const partidosFiltrados = useMemo(() => {
-    if (!datos) return [];
-    if (!busqueda.trim()) return datos;
-    const q = busqueda.toLowerCase().trim();
-    return datos.filter(
-      (p) =>
-        (p.cancha && p.cancha.toLowerCase().includes(q)) ||
-        (p.complejo && p.complejo.toLowerCase().includes(q)) ||
-        (DEPORTES[p.deporte] && DEPORTES[p.deporte].toLowerCase().includes(q)),
-    );
-  }, [datos, busqueda]);
-
-  const total = partidosFiltrados.length;
-  const totalPaginas = Math.ceil(total / limite) || 1;
-  const inicio = (pagina - 1) * limite;
-  const partidosPaginados = partidosFiltrados.slice(inicio, inicio + limite);
+  const partidos = datos?.data ?? [];
+  const total = datos?.paginacion.total ?? 0;
+  const totalPaginas = datos?.paginacion.totalPages || 1;
+  // Al cambiar de pagina se siguen viendo los partidos anteriores hasta que llegan los nuevos.
+  const primeraCarga = cargando && !datos;
 
   return (
     <>
@@ -220,30 +226,34 @@ export default function Partidos() {
           pagina={pagina}
           tituloExportacion="Listado de Partidos Abiertos - Turnito"
           columnasExportacion={COLUMNAS_EXPORTACION}
-          datosParaExportar={partidosFiltrados}
+          cargarDatosExportar={() => api.get(`/partidos?${filtros()}`)}
         />
       </Stack>
 
-      {cargando && <Cargando filas={3} alto="40" />}
+      {primeraCarga && <Cargando filas={3} alto="40" />}
       {error && <ErrorCarga error={error} onReintentar={recargar} />}
 
-      {!cargando && !error && partidosPaginados.length === 0 && (
+      {datos && !error && partidos.length === 0 && (
         <ListaVacia
           icono={Users}
-          titulo={deporte ? `No hay partidos de ${DEPORTES[deporte].toLowerCase()} con lugar` : 'No hay partidos con lugar'}
+          titulo={
+            q ? `No hay partidos con lugar que coincidan con "${q}"`
+              : deporte ? `No hay partidos de ${DEPORTES[deporte].toLowerCase()} con lugar`
+                : 'No hay partidos con lugar'
+          }
           descripcion="Reservá una cancha y publicá tu propio partido para que otros se sumen."
         >
           <Button asChild variant="outline"><Link to="/canchas">Buscar cancha</Link></Button>
         </ListaVacia>
       )}
 
-      {!cargando && !error && partidosPaginados.length > 0 && (
+      {datos && !error && partidos.length > 0 && (
         <>
           {vista === 'tabla' ? (
-            <TablaPartidos partidos={partidosPaginados} />
+            <TablaPartidos partidos={partidos} />
           ) : (
             <SimpleGrid as="ul" listStyleType="none" columns={{ base: 1, md: 2, lg: 3 }} gap="4">
-              {partidosPaginados.map((partido) => (
+              {partidos.map((partido) => (
                 <li key={partido.id}><TarjetaPartido partido={partido} /></li>
               ))}
             </SimpleGrid>
