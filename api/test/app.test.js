@@ -9,13 +9,21 @@ after(() => pool.end());
 test('GET /api/salud responde ok con la base conectada', async () => {
   const res = await request(app).get('/api/salud');
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body, { estado: 'ok' });
+  assert.deepEqual(res.body, { msg: 'Ok', code: 200, data: { estado: 'ok' } });
 });
 
-test('una ruta que no existe devuelve 404 con { error }', async () => {
+test('una ruta que no existe devuelve 404 con { msg, code }', async () => {
   const res = await request(app).get('/api/no-existe');
   assert.equal(res.status, 404);
-  assert.equal(res.body.error, 'No existe esa ruta');
+  assert.deepEqual(res.body, { msg: 'No existe esa ruta', code: 404 });
+});
+
+test('un listado paginado trae data y paginacion aparte', async () => {
+  const res = await request(app).get('/api/canchas?page=2&limit=4');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.code, 200);
+  assert.equal(res.body.data.length, 2);
+  assert.deepEqual(res.body.paginacion, { total: 6, page: 2, limit: 4, totalPages: 2 });
 });
 
 test('un JSON mal formado devuelve 400', async () => {
@@ -24,5 +32,5 @@ test('un JSON mal formado devuelve 400', async () => {
     .set('Content-Type', 'application/json')
     .send('{ roto');
   assert.equal(res.status, 400);
-  assert.equal(res.body.error, 'El cuerpo del pedido no es un JSON válido');
+  assert.deepEqual(res.body, { msg: 'El cuerpo del pedido no es un JSON válido', code: 400 });
 });

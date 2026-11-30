@@ -12,7 +12,7 @@ let jugador;
 before(async () => {
   await borrarPrueba();
   const entrar = async (email) =>
-    (await request(app).post('/api/auth/login').send({ email, password: 'turnito123' })).body.token;
+    (await request(app).post('/api/auth/login').send({ email, password: 'turnito123' })).body.data.token;
   admin = `Bearer ${await entrar('admin@turnito.com')}`;
   jugador = `Bearer ${await entrar('jugador@turnito.com')}`;
 });
@@ -30,29 +30,29 @@ test('sin sesión 401, y un jugador recibe 403', async () => {
 
 test('el administrador ve su complejo y solo sus canchas', async () => {
   const complejo = await request(app).get('/api/admin/complejo').set('Authorization', admin);
-  assert.equal(complejo.body.nombre, 'Complejo Las Palmas');
+  assert.equal(complejo.body.data.nombre, 'Complejo Las Palmas');
 
   const res = await request(app).get('/api/admin/canchas').set('Authorization', admin);
   assert.equal(res.status, 200);
-  assert.ok(res.body.length >= 3);
-  assert.ok(res.body.every((c) => c.complejo_id === 1));
+  assert.ok(res.body.data.length >= 3);
+  assert.ok(res.body.data.every((c) => c.complejo_id === 1));
 });
 
 test('crear una cancha la asigna a su complejo aunque el pedido diga otro', async () => {
   const res = await request(app).post('/api/admin/canchas').set('Authorization', admin).send({ ...nueva, complejo_id: 2 });
   assert.equal(res.status, 201);
-  assert.equal(res.body.complejo_id, 1);
-  assert.equal(res.body.estado, 'disponible');
-  assert.equal(res.body.precio_por_hora, 15000);
+  assert.equal(res.body.data.complejo_id, 1);
+  assert.equal(res.body.data.estado, 'disponible');
+  assert.equal(res.body.data.precio_por_hora, 15000);
 });
 
 test('editar una cancha propia', async () => {
-  const creada = (await request(app).post('/api/admin/canchas').set('Authorization', admin).send({ ...nueva, nombre: 'Prueba 2' })).body;
+  const creada = (await request(app).post('/api/admin/canchas').set('Authorization', admin).send({ ...nueva, nombre: 'Prueba 2' })).body.data;
   const res = await request(app).put(`/api/admin/canchas/${creada.id}`).set('Authorization', admin)
     .send({ ...nueva, nombre: 'Prueba 2 techada', precio_por_hora: 20000, estado: 'mantenimiento' });
   assert.equal(res.status, 200);
-  assert.equal(res.body.nombre, 'Prueba 2 techada');
-  assert.equal(res.body.estado, 'mantenimiento');
+  assert.equal(res.body.data.nombre, 'Prueba 2 techada');
+  assert.equal(res.body.data.estado, 'mantenimiento');
 });
 
 test('editar una cancha de otro complejo: 403; una que no existe: 404', async () => {
@@ -73,7 +73,7 @@ test('datos inválidos de la cancha: 400 con un mensaje claro', async () => {
   for (const datos of casos) {
     const res = await request(app).post('/api/admin/canchas').set('Authorization', admin).send(datos);
     assert.equal(res.status, 400, JSON.stringify(datos));
-    assert.ok(res.body.error);
+    assert.ok(res.body.msg);
   }
 });
 
@@ -81,10 +81,10 @@ test('reservas del día: las del seed de mañana en la Cancha 1, con quién rese
   const { rows } = await pool.query("SELECT (CURRENT_DATE + 1)::text AS manana");
   const res = await request(app).get(`/api/admin/reservas?fecha=${rows[0].manana}`).set('Authorization', admin);
   assert.equal(res.status, 200);
-  const horas = res.body.filter((r) => r.cancha === 'Cancha 1').map((r) => r.hora_inicio);
+  const horas = res.body.data.filter((r) => r.cancha === 'Cancha 1').map((r) => r.hora_inicio);
   assert.deepEqual(horas, ['19:00', '20:00']);
-  assert.ok(res.body[0].apellido);
-  assert.equal(res.body.find((r) => r.hora_inicio === '19:00').partido_id, 1);
+  assert.ok(res.body.data[0].apellido);
+  assert.equal(res.body.data.find((r) => r.hora_inicio === '19:00').partido_id, 1);
 });
 
 test('reservas con una fecha mal escrita: 400', async () => {

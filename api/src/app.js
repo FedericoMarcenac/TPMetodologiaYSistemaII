@@ -11,6 +11,21 @@ import { manejarErrores, rutaInexistente } from './middlewares/errores.js';
 
 const app = express();
 
+// Todas las respuestas salen con la misma forma: { msg, code, data }, y los listados paginados suman paginacion.
+// Va antes de express.json para que el 400 de un JSON mal formado tambien salga asi.
+app.use((req, res, next) => {
+  const enviar = res.json.bind(res);
+  res.json = (cuerpo) => {
+    if (res.statusCode >= 400) return enviar({ msg: cuerpo.error, code: res.statusCode });
+    if (cuerpo?.totalPages !== undefined) {
+      const { data, ...paginacion } = cuerpo;
+      return enviar({ msg: 'Ok', code: res.statusCode, data, paginacion });
+    }
+    return enviar({ msg: 'Ok', code: res.statusCode, data: cuerpo });
+  };
+  next();
+});
+
 app.use(express.json());
 
 app.use('/api/salud', salud);
