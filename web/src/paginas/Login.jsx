@@ -72,7 +72,12 @@ export default function Login() {
             />
           </Field.Root>
           <Field.Root required>
-            <Field.Label>Contraseña</Field.Label>
+            <HStack justify="space-between" align="baseline">
+              <Field.Label>Contraseña</Field.Label>
+              <Link asChild fontSize="xs" color="brand.fg" fontWeight="600">
+                <RouterLink to="/recuperar-contrasena">¿Olvidaste tu contraseña?</RouterLink>
+              </Link>
+            </HStack>
             <CampoContrasena size="lg" value={datos.password} onChange={cambiar('password')} />
           </Field.Root>
           <Button type="submit" size="lg" loading={enviando} loadingText="Entrando" disabled={!datos.email || !datos.password}>

@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="100%" height="100%" style="background-color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <style>
+      .table-title { font-size: 15px; font-weight: bold; fill: #ffffff; }
+      .col-pk { font-size: 13px; font-weight: bold; fill: #f59e0b; }
+      .col-fk { font-size: 13px; font-weight: bold; fill: #38bdf8; }
+      .col-norm { font-size: 13px; fill: #cbd5e1; }
+      .col-type { font-size: 12px; fill: #94a3b8; font-style: italic; }
+      .header-bg { fill: #1e293b; stroke: #334155; stroke-width: 1; }
+      .card-bg { fill: #1e293b; stroke: #334155; stroke-width: 1.5; rx: 8; ry: 8; }
+      .card-header { fill: #0f766e; rx: 8; ry: 8; }
+      .card-header-rect { fill: #0f766e; }
+      .relation-line { stroke: #64748b; stroke-width: 2; stroke-dasharray: 4,4; fill: none; }
+      .relation-line-solid { stroke: #38bdf8; stroke-width: 2; fill: none; }
+      .badge { font-size: 11px; font-weight: bold; fill: #ffffff; }
+      .title-main { font-size: 24px; font-weight: bold; fill: #f8fafc; }
+      .subtitle { font-size: 14px; fill: #94a3b8; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+  </defs>
+
+  <!-- Title Header -->
+  <text x="50" y="45" class="title-main">Turnito - Diagrama Entidad-Relación (DER)</text>
+  <text x="50" y="70" class="subtitle">Modelo de Base de Datos PostgreSQL 16 - Metodología y Sistemas II</text>
+
+  <!-- 1. COMPLEJO DEPORTIVO -->
+  <g transform="translate(50, 100)">
+    <rect width="280" height="200" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 272 0 Q 280 0 280 8 L 280 36 L 0 36 Z" fill="#0f766e" />
+    <text x="14" y="24" class="table-title">complejo_deportivo</text>
+    
+    <text x="14" y="60" class="col-pk">🔑 id</text><text x="170" y="60" class="col-type">SERIAL (PK)</text>
+    <text x="14" y="82" class="col-norm">nombre</text><text x="170" y="82" class="col-type">TEXT NOT NULL</text>
+    <text x="14" y="104" class="col-norm">direccion</text><text x="170" y="104" class="col-type">TEXT NOT NULL</text>
+    <text x="14" y="126" class="col-norm">telefono</text><text x="170" y="126" class="col-type">TEXT</text>
+    <text x="14" y="148" class="col-norm">horario_apertura</text><text x="170" y="148" class="col-type">TIME NOT NULL</text>
+    <text x="14" y="170" class="col-norm">horario_cierre</text><text x="170" y="170" class="col-type">TIME NOT NULL</text>
+  </g>
+
+  <!-- 2. USUARIO -->
+  <g transform="translate(50, 360)">
+    <rect width="280" height="230" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 272 0 Q 280 0 280 8 L 280 36 L 0 36 Z" fill="#0369a1" />
+    <text x="14" y="24" class="table-title">usuario</text>
+    
+    <text x="14" y="60" class="col-pk">🔑 id</text><text x="170" y="60" class="col-type">SERIAL (PK)</text>
+    <text x="14" y="82" class="col-norm">nombre</text><text x="170" y="82" class="col-type">TEXT NOT NULL</text>
+    <text x="14" y="104" class="col-norm">apellido</text><text x="170" y="104" class="col-type">TEXT NOT NULL</text>
+    <text x="14" y="126" class="col-norm">email</text><text x="170" y="126" class="col-type">TEXT UNIQUE</text>
+    <text x="14" y="148" class="col-norm">password_hash</text><text x="170" y="148" class="col-type">TEXT NOT NULL</text>
+    <text x="14" y="170" class="col-norm">rol</text><text x="170" y="170" class="col-type">CHECK (rol)</text>
+    <text x="14" y="192" class="col-fk">🔗 complejo_id</text><text x="170" y="192" class="col-type">INT (FK) NULL</text>
+    <text x="14" y="214" class="col-norm">fecha_registro</text><text x="170" y="214" class="col-type">TIMESTAMPTZ</text>
+  </g>
+
+  <!-- 3. CANCHA -->
+  <g transform="translate(450, 100)">
+    <rect width="280" height="210" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 272 0 Q 280 0 280 8 L 280 36 L 0 36 Z" fill="#0f766e" />
+    <text x="14" y="24" class="table-title">cancha</text>
+    
+    <text x="14" y="60" class="col-pk">🔑 id</text><text x="170" y="60" class="col-type">SERIAL (PK)</text>
+    <text x="14" y="82" class="col-norm">nombre</text><text x="170" y="82" class="col-type">TEXT NOT NULL</text>
+    <text x="14" y="104" class="col-norm">deporte</text><text x="170" y="104" class="col-type">CHECK (deporte)</text>
+    <text x="14" y="126" class="col-norm">capacidad</text><text x="170" y="126" class="col-type">INT NOT NULL</text>
+    <text x="14" y="148" class="col-norm">precio_por_hora</text><text x="170" y="148" class="col-type">NUMERIC(10,2)</text>
+    <text x="14" y="170" class="col-norm">estado</text><text x="170" y="170" class="col-type">CHECK (estado)</text>
+    <text x="14" y="192" class="col-fk">🔗 complejo_id</text><text x="170" y="192" class="col-type">INT (FK)</text>
+  </g>
+
+  <!-- 4. RESERVA -->
+  <g transform="translate(450, 360)">
+    <rect width="280" height="250" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 272 0 Q 280 0 280 8 L 280 36 L 0 36 Z" fill="#b45309" />
+    <text x="14" y="24" class="table-title">reserva</text>
+    
+    <text x="14" y="60" class="col-pk">🔑 id</text><text x="170" y="60" class="col-type">SERIAL (PK)</text>
+    <text x="14" y="82" class="col-fk">🔗 usuario_id</text><text x="170" y="82" class="col-type">INT (FK)</text>
+    <text x="14" y="104" class="col-fk">🔗 cancha_id</text><text x="170" y="104" class="col-type">INT (FK)</text>
+    <text x="14" y="126" class="col-norm">inicio / fin</text><text x="170" y="126" class="col-type">TIMESTAMPTZ</text>
+    <text x="14" y="148" class="col-norm">fecha (gen)</text><text x="170" y="148" class="col-type">DATE</text>
+    <text x="14" y="170" class="col-norm">hora_inicio/fin</text><text x="170" y="170" class="col-type">TIME</text>
+    <text x="14" y="192" class="col-norm">precio_total</text><text x="170" y="192" class="col-type">NUMERIC(10,2)</text>
+    <text x="14" y="214" class="col-norm">estado</text><text x="170" y="214" class="col-type">confirmada|cancelada</text>
+    <text x="14" y="234" class="col-norm">creada_en</text><text x="170" y="234" class="col-type">TIMESTAMPTZ</text>
+  </g>
+
+  <!-- 5. PARTIDO -->
+  <g transform="translate(850, 360)">
+    <rect width="300" height="230" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 292 0 Q 300 0 300 8 L 300 36 L 0 36 Z" fill="#4338ca" />
+    <text x="14" y="24" class="table-title">partido</text>
+    
+    <text x="14" y="60" class="col-pk">🔑 id</text><text x="180" y="60" class="col-type">SERIAL (PK)</text>
+    <text x="14" y="82" class="col-fk">🔗 reserva_id</text><text x="180" y="82" class="col-type">INT (FK UNIQUE)</text>
+    <text x="14" y="104" class="col-norm">deporte (trg)</text><text x="180" y="104" class="col-type">CHECK (deporte)</text>
+    <text x="14" y="126" class="col-norm">fecha (trg)</text><text x="180" y="126" class="col-type">DATE</text>
+    <text x="14" y="148" class="col-norm">hora (trg)</text><text x="180" y="148" class="col-type">TIME</text>
+    <text x="14" y="170" class="col-norm">jugadores_necesarios</text><text x="180" y="170" class="col-type">INT NOT NULL</text>
+    <text x="14" y="192" class="col-norm">jugadores_actuales</text><text x="180" y="192" class="col-type">INT DEFAULT 0</text>
+    <text x="14" y="214" class="col-norm">estado</text><text x="180" y="214" class="col-type">abierto|cancelado</text>
+  </g>
+
+  <!-- 6. PARTICIPANTE_PARTIDO -->
+  <g transform="translate(850, 100)">
+    <rect width="300" height="150" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 292 0 Q 300 0 300 8 L 300 36 L 0 36 Z" fill="#4338ca" />
+    <text x="14" y="24" class="table-title">participante_partido</text>
+    
+    <text x="14" y="60" class="col-pk">🔑 id</text><text x="180" y="60" class="col-type">SERIAL (PK)</text>
+    <text x="14" y="82" class="col-fk">🔗 partido_id</text><text x="180" y="82" class="col-type">INT (FK)</text>
+    <text x="14" y="104" class="col-fk">🔗 usuario_id</text><text x="180" y="104" class="col-type">INT (FK)</text>
+    <text x="14" y="126" class="col-norm">agregado_en</text><text x="180" y="126" class="col-type">TIMESTAMPTZ</text>
+  </g>
+
+  <!-- Connectors / Lines -->
+  <!-- complejo -> cancha (1 to N) -->
+  <path d="M 330 180 L 450 180" class="relation-line-solid" marker-end="url(#arrow)" />
+  <text x="370" y="170" class="col-type">1 : N</text>
+
+  <!-- complejo -> usuario (1 to N, nullable) -->
+  <path d="M 190 300 L 190 360" class="relation-line" marker-end="url(#arrow)" />
+  <text x="200" y="335" class="col-type">admin (1:N)</text>
+
+  <!-- usuario -> reserva (1 to N) -->
+  <path d="M 330 460 L 450 460" class="relation-line-solid" marker-end="url(#arrow)" />
+  <text x="370" y="450" class="col-type">1 : N</text>
+
+  <!-- cancha -> reserva (1 to N) -->
+  <path d="M 590 310 L 590 360" class="relation-line-solid" marker-end="url(#arrow)" />
+  <text x="600" y="340" class="col-type">1 : N</text>
+
+  <!-- reserva -> partido (1 to 1) -->
+  <path d="M 730 460 L 850 460" class="relation-line-solid" marker-end="url(#arrow)" />
+  <text x="770" y="450" class="col-type">1 : 1</text>
+
+  <!-- partido -> participante_partido (1 to N) -->
+  <path d="M 980 360 L 980 250" class="relation-line-solid" marker-end="url(#arrow)" />
+  <text x="990" y="310" class="col-type">1 : N</text>
+
+  <!-- usuario -> participante_partido (1 to N) -->
+  <path d="M 280 360 C 350 320, 800 240, 850 200" class="relation-line" marker-end="url(#arrow)" />
+
+  <!-- Footnote -->
+  <text x="50" y="730" class="subtitle">* Restricción GiST EXCLUDE en reserva: evita superposición horaria exacta o parcial por cancha.</text>
+  <text x="50" y="755" class="subtitle">* Triggers automáticos en PL/pgSQL: sincronizan datos de partido y aseguran cupo máximo sin condición de carrera.</text>
+</svg>

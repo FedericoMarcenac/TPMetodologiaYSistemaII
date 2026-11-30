@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Avatar, Badge, Button, Card, HStack, Progress, SimpleGrid, Stack, Text } from '@chakra-ui/react';
+import { Alert, Avatar, Badge, Button, Card, Field, HStack, Input, Progress, SimpleGrid, Stack, Tabs, Text } from '@chakra-ui/react';
 import { ArrowLeft, CalendarDays, Clock, Crown, MapPin, SearchX } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
 import { api } from '../api.js';
@@ -190,28 +190,99 @@ export default function Partido() {
         <EstadoPartido partido={partido} />
       </Encabezado>
 
-      <SimpleGrid columns={{ base: 1, md: 2 }} gap="4" alignItems="start">
-        <Card.Root variant="outline">
-          <Card.Body gap="5">
-            <Stack gap="2">
-              <HStack gap="2"><CalendarDays size={18} aria-hidden="true" /><Text>{fechaLarga(partido.fecha)}</Text></HStack>
-              <HStack gap="2"><Clock size={18} aria-hidden="true" /><Text>{partido.hora} h</Text></HStack>
-              <HStack gap="2"><MapPin size={18} aria-hidden="true" /><Text>{partido.complejo}</Text></HStack>
-            </Stack>
-            <Cupo partido={partido} />
-            <Acciones partido={partido} usuario={usuario} onCambio={recargar} />
-          </Card.Body>
-        </Card.Root>
+      <Tabs.Root defaultValue="partido" variant="line" mb="6">
+        <Tabs.List>
+          <Tabs.Trigger value="partido">Partido y Participantes</Tabs.Trigger>
+          <Tabs.Trigger value="detalle">Ficha del Registro (Formulario)</Tabs.Trigger>
+        </Tabs.List>
 
-        <Card.Root variant="outline">
-          <Card.Header>
-            <Card.Title fontFamily="heading" fontSize="xl">Quiénes juegan</Card.Title>
-          </Card.Header>
-          <Card.Body>
-            <Participantes partido={partido} usuarioId={usuario?.id} />
-          </Card.Body>
-        </Card.Root>
-      </SimpleGrid>
+        <Tabs.Content value="partido" pt="4">
+          <SimpleGrid columns={{ base: 1, md: 2 }} gap="4" alignItems="start">
+            <Card.Root variant="outline">
+              <Card.Body gap="5">
+                <Stack gap="2">
+                  <HStack gap="2"><CalendarDays size={18} aria-hidden="true" /><Text>{fechaLarga(partido.fecha)}</Text></HStack>
+                  <HStack gap="2"><Clock size={18} aria-hidden="true" /><Text>{partido.hora} h</Text></HStack>
+                  <HStack gap="2"><MapPin size={18} aria-hidden="true" /><Text>{partido.complejo}</Text></HStack>
+                </Stack>
+                <Cupo partido={partido} />
+                <Acciones partido={partido} usuario={usuario} onCambio={recargar} />
+              </Card.Body>
+            </Card.Root>
+
+            <Card.Root variant="outline">
+              <Card.Header>
+                <Card.Title fontFamily="heading" fontSize="xl">Quiénes juegan</Card.Title>
+              </Card.Header>
+              <Card.Body>
+                <Participantes partido={partido} usuarioId={usuario?.id} />
+              </Card.Body>
+            </Card.Root>
+          </SimpleGrid>
+        </Tabs.Content>
+
+        <Tabs.Content value="detalle" pt="4">
+          <Card.Root variant="outline">
+            <Card.Header>
+              <Card.Title>Detalle del registro: Partido #{partido.id}</Card.Title>
+              <Card.Description>Visualización estructurada en formulario de todos los atributos de la entidad Partido.</Card.Description>
+            </Card.Header>
+            <Card.Body>
+              <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+                <Field.Root>
+                  <Field.Label>ID de Partido</Field.Label>
+                  <Input value={partido.id} readOnly bg="bg.muted" />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Deporte</Field.Label>
+                  <Input value={DEPORTES[partido.deporte] ?? partido.deporte} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Cancha Asignada</Field.Label>
+                  <Input value={partido.cancha} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Complejo Deportivo</Field.Label>
+                  <Input value={partido.complejo} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Fecha del Encuentro</Field.Label>
+                  <Input value={partido.fecha} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Horario</Field.Label>
+                  <Input value={`${partido.hora} h`} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Jugadores Actuales</Field.Label>
+                  <Input value={`${partido.jugadores_actuales} jugadores anotados`} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Cupo Total Requerido</Field.Label>
+                  <Input value={`${partido.jugadores_necesarios} jugadores`} readOnly />
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label>Estado del Partido</Field.Label>
+                  <Input value={partido.estado} readOnly />
+                </Field.Root>
+              </SimpleGrid>
+            </Card.Body>
+            <Card.Footer justify="space-between" borderTopWidth="1px" pt="4">
+              <Button asChild variant="outline">
+                <Link to="/partidos">Volver a lista de partidos</Link>
+              </Button>
+            </Card.Footer>
+          </Card.Root>
+        </Tabs.Content>
+      </Tabs.Root>
     </>
   );
 }

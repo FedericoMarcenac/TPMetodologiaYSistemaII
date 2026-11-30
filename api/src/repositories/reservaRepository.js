@@ -28,11 +28,6 @@ export async function crear({ usuarioId, canchaId, inicio, fin, precioTotal }) {
 }
 
 export async function buscarPorId(id) {
-  const { rows } = await pool.query(`SELECT ${COLUMNAS} FROM reserva r WHERE r.id = $1`, [id]);
-  return rows[0];
-}
-
-export async function listarDeUsuario(usuarioId) {
   const { rows } = await pool.query(
     `SELECT ${COLUMNAS},
             c.nombre AS cancha, c.deporte, cd.nombre AS complejo,
@@ -41,9 +36,69 @@ export async function listarDeUsuario(usuarioId) {
        JOIN cancha c ON c.id = r.cancha_id
        JOIN complejo_deportivo cd ON cd.id = c.complejo_id
        LEFT JOIN partido p ON p.reserva_id = r.id
-      WHERE r.usuario_id = $1
-      ORDER BY r.inicio`,
-    [usuarioId],
+      WHERE r.id = $1`,
+    [id],
+  );
+  return rows[0];
+}
+
+export async function listarDeUsuario(usuarioId, { q, page, limit, sortBy = 'fecha', order = 'asc' } = {}) {
+  const where = `WHERE r.usuario_id = $1
+    AND ($2::text IS NULL OR c.nombre ILIKE '%' || $2 || '%' OR cd.nombre ILIKE '%' || $2 || '%' OR c.deporte ILIKE '%' || $2 || '%')`;
+
+  const direccion = order?.toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+  const camposValidos = { id: 'r.id', fecha: 'r.inicio', precio: 'r.precio_total' };
+  const columnaOrden = camposValidos[sortBy] ?? 'r.inicio';
+
+  const params = [usuarioId, q ? String(q).trim() : null];
+
+  if (page && limit) {
+    const numPage = Math.max(1, parseInt(page, 10) || 1);
+    const numLimit = Math.max(1, parseInt(limit, 10) || 10);
+    const offset = (numPage - 1) * numLimit;
+
+    const countRes = await pool.query(
+      `SELECT count(*)::int AS total
+         FROM reserva r
+         JOIN cancha c ON c.id = r.cancha_id
+         JOIN complejo_deportivo cd ON cd.id = c.complejo_id
+         ${where}`,
+      params,
+    );
+    const total = countRes.rows[0].total;
+
+    const query = `SELECT ${COLUMNAS},
+            c.nombre AS cancha, c.deporte, cd.nombre AS complejo,
+            p.id AS partido_id
+       FROM reserva r
+       JOIN cancha c ON c.id = r.cancha_id
+       JOIN complejo_deportivo cd ON cd.id = c.complejo_id
+       LEFT JOIN partido p ON p.reserva_id = r.id
+       ${where}
+       ORDER BY ${columnaOrden} ${direccion}
+       LIMIT $3 OFFSET $4`;
+
+    const { rows } = await pool.query(query, [...params, numLimit, offset]);
+    return {
+      total,
+      page: numPage,
+      limit: numLimit,
+      totalPages: Math.ceil(total / numLimit),
+      data: rows,
+    };
+  }
+
+  const { rows } = await pool.query(
+    `SELECT ${COLUMNAS},
+            c.nombre AS cancha, c.deporte, cd.nombre AS complejo,
+            p.id AS partido_id
+       FROM reserva r
+       JOIN cancha c ON c.id = r.cancha_id
+       JOIN complejo_deportivo cd ON cd.id = c.complejo_id
+       LEFT JOIN partido p ON p.reserva_id = r.id
+       ${where}
+       ORDER BY ${columnaOrden} ${direccion}`,
+    params,
   );
   return rows;
 }

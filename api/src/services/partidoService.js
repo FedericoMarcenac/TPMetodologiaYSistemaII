@@ -25,7 +25,7 @@ async function buscarOFallar(id) {
   return partido;
 }
 
-export function abiertos(query) {
+export function abiertos(query = {}) {
   if (query.deporte !== undefined && !DEPORTES.includes(query.deporte)) {
     throw new HttpError(400, `El deporte tiene que ser ${DEPORTES.join(', ')}`);
   }
@@ -33,6 +33,11 @@ export function abiertos(query) {
     deporte: query.deporte ?? null,
     canchaId: filtroEntero(query.cancha_id, 'cancha_id'),
     complejoId: filtroEntero(query.complejo_id, 'complejo_id'),
+    q: query.q,
+    page: query.page,
+    limit: query.limit,
+    sortBy: query.sortBy,
+    order: query.order,
   });
 }
 

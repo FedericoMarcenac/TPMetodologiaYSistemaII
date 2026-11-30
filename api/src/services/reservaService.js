@@ -35,8 +35,17 @@ export async function reservar(usuario, datos) {
   });
 }
 
-export function misReservas(usuario) {
-  return reservaRepository.listarDeUsuario(usuario.id);
+export function misReservas(usuario, query = {}) {
+  return reservaRepository.listarDeUsuario(usuario.id, query);
+}
+
+export async function obtener(usuario, id) {
+  const reserva = await reservaRepository.buscarPorId(Number(id) || 0);
+  if (!reserva) throw new HttpError(404, 'No existe esa reserva');
+  if (reserva.usuario_id !== usuario.id && usuario.rol !== 'administrador') {
+    throw new HttpError(403, 'Esa reserva no es tuya');
+  }
+  return reserva;
 }
 
 export async function cancelar(usuario, id) {

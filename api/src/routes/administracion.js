@@ -22,6 +22,10 @@ router.put('/canchas/:id', async (req, res) => {
   res.json(await administracionService.editarCancha(req.usuario, req.params.id, req.body));
 });
 
+router.delete('/canchas/:id', async (req, res) => {
+  res.json(await administracionService.eliminarCancha(req.usuario, req.params.id));
+});
+
 router.get('/reservas', async (req, res) => {
   res.json(await administracionService.reservasDelDia(req.usuario, req.query.fecha));
 });
