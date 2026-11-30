@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Badge, Button, Card, Field, HStack, Input, SimpleGrid, Stack, Tabs, Text } from '@chakra-ui/react';
 import { ArrowLeft, CalendarDays, Clock, MapPin, SearchX } from 'lucide-react';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api } from '../api.js';
 import { useCarga } from '../useCarga.js';
 import { useSesion } from '../sesion.jsx';
 import { Cargando, Encabezado, ErrorCarga, ListaVacia } from '../componentes/estados.jsx';
 import ConfirmarAccion from '../componentes/ConfirmarAccion.jsx';
 import { avisar } from '../componentes/avisos.jsx';
+import FormularioCancha, { ESTADOS_CANCHA } from '../componentes/FormularioCancha.jsx';
 import { DEPORTES, fechaLarga } from '../partidos.js';
 
 const hoy = () => new Date().toLocaleDateString('en-CA');
@@ -29,6 +30,7 @@ export default function Cancha() {
   const { id } = useParams();
   const { usuario } = useSesion();
   const location = useLocation();
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const modoInicial = params.get('modo') === 'detalle' ? 'detalle' : 'turnos';
 
@@ -231,7 +233,7 @@ export default function Cancha() {
 
                     <Field.Root>
                       <Field.Label>Estado Operativo</Field.Label>
-                      <Input value={datos.cancha.estado} readOnly />
+                      <Input value={ESTADOS_CANCHA[datos.cancha.estado] ?? datos.cancha.estado} readOnly />
                     </Field.Root>
 
                     <Field.Root>
@@ -245,10 +247,31 @@ export default function Cancha() {
                     </Field.Root>
                   </SimpleGrid>
                 </Card.Body>
-                <Card.Footer justify="space-between" borderTopWidth="1px" pt="4">
+                <Card.Footer justify="space-between" borderTopWidth="1px" pt="4" gap="2" flexWrap="wrap">
                   <Button asChild variant="outline">
                     <Link to="/canchas">Volver a lista de canchas</Link>
                   </Button>
+                  {/* Editar y eliminar solo para el administrador del complejo de esta cancha (la API lo vuelve a chequear). */}
+                  {usuario?.rol === 'administrador' && usuario.complejo_id === datos.cancha.complejo_id && (
+                    <HStack gap="2">
+                      <FormularioCancha cancha={datos.cancha} onGuardada={recargar}>
+                        <Button variant="outline">Editar</Button>
+                      </FormularioCancha>
+                      <ConfirmarAccion
+                        titulo={`Dar de baja ${datos.cancha.nombre}`}
+                        descripcion="Queda inactiva: deja de aparecer en el listado y no se puede reservar. Las reservas que ya tiene se conservan."
+                        textoConfirmar="Dar de baja"
+                        peligro
+                        onConfirmar={async () => {
+                          await api.delete(`/admin/canchas/${datos.cancha.id}`);
+                          avisar(`${datos.cancha.nombre} quedó inactiva`);
+                          navigate('/canchas');
+                        }}
+                      >
+                        <Button variant="outline" colorPalette="red">Eliminar</Button>
+                      </ConfirmarAccion>
+                    </HStack>
+                  )}
                   <Button colorPalette="brand" onClick={() => setPestana('turnos')}>
                     Ver turnos y reservar
                   </Button>
