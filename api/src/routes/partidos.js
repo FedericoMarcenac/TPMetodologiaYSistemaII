@@ -16,6 +16,15 @@ router.post('/', requireAuth, async (req, res) => {
   res.status(201).json(await partidoService.publicar(req.usuario, req.body));
 });
 
+router.patch('/:id', requireAuth, async (req, res) => {
+  res.json(await partidoService.editar(req.usuario, req.params.id, req.body));
+});
+
+// Baja logica: el partido queda cancelado y la reserva sigue en pie.
+router.delete('/:id', requireAuth, async (req, res) => {
+  res.json(await partidoService.cancelar(req.usuario, req.params.id));
+});
+
 router.post('/:id/participantes', requireAuth, async (req, res) => {
   res.status(201).json(await partidoService.sumarse(req.usuario, req.params.id));
 });

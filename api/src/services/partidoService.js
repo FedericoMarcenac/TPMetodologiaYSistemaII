@@ -70,6 +70,41 @@ export async function publicar(usuario, datos) {
   return detalle(id);
 }
 
+// Solo el creador cambia su partido, y solo mientras siga abierto y no haya empezado.
+async function partidoDelCreador(usuario, id) {
+  const partido = await partidoRepository.buscarParaCambiar(entero(id));
+  if (!partido) throw new HttpError(404, 'No existe ese partido');
+  if (partido.creador_id !== usuario.id) throw new HttpError(403, 'Solo el creador puede cambiar el partido');
+  if (partido.estado === 'cancelado') throw new HttpError(400, 'El partido está cancelado');
+  if (!partido.es_futuro) throw new HttpError(400, 'El partido ya empezó');
+  return partido;
+}
+
+export async function editar(usuario, id, datos) {
+  requerir(datos, ['jugadores_necesarios']);
+  const partido = await partidoDelCreador(usuario, id);
+
+  // No puede quedar por debajo de los que ya se anotaron: habria que echar a alguien.
+  const minimo = Math.max(MINIMO_JUGADORES, partido.jugadores_actuales);
+  const necesarios = Number(datos.jugadores_necesarios);
+  if (!Number.isInteger(necesarios) || necesarios < minimo || necesarios > partido.capacidad) {
+    throw new HttpError(400, `Los jugadores necesarios tienen que ser un número entero entre ${minimo} y ${partido.capacidad}`);
+  }
+
+  if (!(await partidoRepository.cambiarCupo(partido.id, necesarios))) {
+    throw new HttpError(409, 'Se sumó alguien mientras lo cambiabas: el cupo no puede quedar por debajo de los anotados');
+  }
+  return detalle(partido.id);
+}
+
+export async function cancelar(usuario, id) {
+  const partido = await partidoDelCreador(usuario, id);
+  if (!(await partidoRepository.cancelar(partido.id))) {
+    throw new HttpError(400, 'El partido está cancelado');
+  }
+  return detalle(partido.id);
+}
+
 export async function sumarse(usuario, id) {
   const partido = await buscarOFallar(id);
   // El cupo no se controla aca: lo frena el trigger de la base, que bloquea la fila del partido.
