@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Alert, Avatar, Badge, Button, Card, Field, HStack, Input, Progress, SimpleGrid, Stack, Tabs, Text } from '@chakra-ui/react';
-import { ArrowLeft, CalendarDays, Clock, Crown, MapPin, SearchX } from 'lucide-react';
+import { Alert, Avatar, Badge, Button, Card, Dialog, Field, HStack, Input, Portal, Progress, SimpleGrid, Stack, Tabs, Text } from '@chakra-ui/react';
+import { ArrowLeft, CalendarDays, CalendarX, Clock, Crown, MapPin, Pencil, SearchX } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
 import { api } from '../api.js';
 import { useCarga } from '../useCarga.js';
@@ -74,6 +74,83 @@ function Participantes({ partido, usuarioId }) {
   );
 }
 
+const MINIMO_JUGADORES = 2;
+
+// El cupo va de los que ya se anotaron (y nunca menos de 2) a la capacidad de la cancha; la API lo vuelve a controlar.
+function EditarCupo({ partido, onCambio }) {
+  const minimo = Math.max(MINIMO_JUGADORES, partido.jugadores_actuales);
+  const [abierto, setAbierto] = useState(false);
+  const [valor, setValor] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState(null);
+
+  function cambiarAbierto(e) {
+    setAbierto(e.open);
+    setError(null);
+    if (e.open) setValor(String(partido.jugadores_necesarios));
+  }
+
+  async function guardar(evento) {
+    evento.preventDefault();
+    setEnviando(true);
+    setError(null);
+    try {
+      await api.patch(`/partidos/${partido.id}`, { jugadores_necesarios: Number(valor) });
+      setAbierto(false);
+      avisar('Cupo actualizado');
+      onCambio();
+    } catch (e) {
+      // Por ejemplo, 409 si alguien se sumo mientras tanto y el cupo nuevo quedaba corto.
+      setError(e.message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Dialog.Root open={abierto} onOpenChange={cambiarAbierto} placement="center">
+      <Dialog.Trigger asChild>
+        <Button variant="outline" size="lg" w={{ base: 'full', sm: 'auto' }}><Pencil /> Editar cupo</Button>
+      </Dialog.Trigger>
+      <Portal>
+        <Dialog.Backdrop />
+        <Dialog.Positioner px="4">
+          <Dialog.Content>
+            <form onSubmit={guardar} noValidate>
+              <Dialog.Header>
+                <Dialog.Title>Editar cupo</Dialog.Title>
+              </Dialog.Header>
+              <Dialog.Body>
+                <Field.Root invalid={Boolean(error)}>
+                  <Field.Label>Jugadores necesarios</Field.Label>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={minimo}
+                    max={partido.capacidad}
+                    value={valor}
+                    onChange={(e) => setValor(e.target.value)}
+                  />
+                  <Field.HelperText>
+                    Entre {minimo} y {partido.capacidad}, la capacidad de la cancha. Ya hay {partido.jugadores_actuales} anotados.
+                  </Field.HelperText>
+                  {error && <Field.ErrorText role="alert">{error}</Field.ErrorText>}
+                </Field.Root>
+              </Dialog.Body>
+              <Dialog.Footer>
+                <Dialog.ActionTrigger asChild>
+                  <Button variant="outline" disabled={enviando}>Volver</Button>
+                </Dialog.ActionTrigger>
+                <Button type="submit" loading={enviando}>Guardar</Button>
+              </Dialog.Footer>
+            </form>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
+  );
+}
+
 function Acciones({ partido, usuario, onCambio }) {
   const location = useLocation();
   const [enviando, setEnviando] = useState(false);
@@ -99,11 +176,17 @@ function Acciones({ partido, usuario, onCambio }) {
     onCambio();
   }
 
+  async function cancelarPartido() {
+    await api.delete(`/partidos/${partido.id}`);
+    avisar('Partido cancelado');
+    onCambio();
+  }
+
   if (partido.estado === 'cancelado') {
     return (
       <Alert.Root status="error" borderRadius="lg">
         <Alert.Indicator />
-        <Alert.Title>Este partido se canceló porque se canceló la reserva de la cancha.</Alert.Title>
+        <Alert.Title>Este partido está cancelado: ya no busca jugadores.</Alert.Title>
       </Alert.Root>
     );
   }
@@ -119,10 +202,23 @@ function Acciones({ partido, usuario, onCambio }) {
   }
   if (usuario.id === partido.creador_id) {
     return (
-      <Text color="fg.muted">
-        Sos quien organiza este partido. Si no se juega, cancelá la reserva desde{' '}
-        <Link to="/mis-reservas"><Text as="span" color="brand.fg" fontWeight="600">Mis reservas</Text></Link>.
-      </Text>
+      <Stack gap="3">
+        <Text color="fg.muted">Sos quien organiza este partido.</Text>
+        <Stack direction={{ base: 'column', sm: 'row' }} gap="3">
+          <EditarCupo partido={partido} onCambio={onCambio} />
+          <ConfirmarAccion
+            titulo="¿Cancelar el partido?"
+            descripcion="Deja de aparecer en la lista y nadie más se puede sumar. Tu reserva de la cancha sigue en pie."
+            textoConfirmar="Cancelar partido"
+            peligro
+            onConfirmar={cancelarPartido}
+          >
+            <Button variant="outline" colorPalette="red" size="lg" w={{ base: 'full', sm: 'auto' }}>
+              <CalendarX /> Cancelar partido
+            </Button>
+          </ConfirmarAccion>
+        </Stack>
+      </Stack>
     );
   }
   if (anotado) {
