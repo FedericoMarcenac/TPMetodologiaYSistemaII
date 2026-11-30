@@ -7,7 +7,7 @@
 
 Plataforma web para **reservar canchas deportivas y organizar partidos entre jugadores**. Permite gestionar complejos deportivos, canchas de fútbol, básquet y pádel, y reservas por turno. Además, cualquier reserva puede publicarse como **partido abierto** para que otros usuarios se sumen y completen los equipos.
 
-> **Estado (30/11/2026):** la API está completa (autenticación, complejos, canchas, disponibilidad, reservas, partidos y administración), tiene 75 tests automáticos y está publicada en https://turnito-api.vercel.app. En el front funcionan todas las pantallas: el registro y el login, el inicio, las canchas con su grilla de turnos, las reservas (reservar, ver y cancelar), los partidos (ver, publicar, sumarse y bajarse), el perfil y el panel de administración.
+> **Estado (30/11/2026):** la API está completa (autenticación, complejos, canchas, disponibilidad, reservas, partidos y administración), tiene 101 tests automáticos y está publicada: front en https://turnito-web.vercel.app y API en https://turnito-api.vercel.app. En el front funcionan todas las pantallas: el registro y el login, el inicio, las canchas con su grilla de turnos, las reservas (reservar, ver y cancelar), los partidos (ver, publicar, sumarse y bajarse), el perfil y el panel de administración.
 
 ## Entregables de la Cátedra (Metodología y Sistemas II)
 
@@ -20,7 +20,7 @@ El proyecto cumple con los requerimientos solicitados para la entrega del protot
 | **Colección de Postman** | [`docs/turnito.postman_collection.json`](docs/turnito.postman_collection.json), con los entornos [`local`](docs/turnito-local.postman_environment.json) y [`dev`](docs/turnito-dev.postman_environment.json) | JSON v2.1 con carpetas por entidad/alumno. Se corre entera en orden: cada pedido guarda los tokens y los ids que usan los siguientes, las fechas se calculan solas y las bajas van al final. Se importan los tres archivos y se elige el entorno: `local` (Docker) o `dev` (API publicada) |
 | **Diagrama Entidad-Relación (DER)** | [`docs/der.svg`](docs/der.svg) y [`docs/diagrama-entidad-relacion.md`](docs/diagrama-entidad-relacion.md) | Diagrama gráfico en alta resolución con las 6 tablas, PKs, FKs, restricciones GiST y triggers |
 | **Tablero de tickets** | [GitHub Projects](https://github.com/users/ulisesfossati/projects/1) | Tickets de cada integrante (U: Ulises, F: Federico, N: Ignacio), con su PR |
-| **Deploy** | API: https://turnito-api.vercel.app · base Postgres en Neon | Ver [Deploy](#deploy) |
+| **Deploy** | Front: https://turnito-web.vercel.app · API: https://turnito-api.vercel.app · base Postgres en Neon | Ver [Deploy](#deploy) |
 | **Usuarios de prueba** | Sección [Usuarios de ejemplo](#usuarios-de-ejemplo) | Credenciales para roles `administrador` y `jugador` |
 | **Requerimientos globales** | Header, Footer, Menú, Perfil, Login, Registro, Recuperar Contraseña | Incluye pantalla de recuperación de contraseña y footer |
 | **Requerimientos por alumno** | Canchas (Ulises), Reservas (Federico), Partidos (Ignacio) | Listados con búsqueda textual, paginación, selector de registros, visualización en formulario y reporte exportable a Excel (CSV) y PDF |
@@ -227,6 +227,7 @@ No hace falta `try/catch` en las rutas: Express 5 manda cualquier error al manej
 | `POST` | `/api/auth/registrar` | libre | Body `{ nombre, apellido, email, password, telefono? }`. Crea siempre un jugador y devuelve `{ token, usuario }` |
 | `POST` | `/api/auth/login` | libre | Body `{ email, password }`. Devuelve `{ token, usuario }` |
 | `GET` | `/api/auth/yo` | sesión | El usuario logueado |
+| `POST` | `/api/auth/recuperar` | libre | Body `{ email }`. Simula el envío del mail para recuperar la contraseña: responde 200 exista o no el email, para no revelar quién tiene cuenta. 400 sin email |
 
 El token se manda en cada pedido como `Authorization: Bearer <token>` y dura 7 días. Para proteger una ruta:
 
@@ -272,6 +273,7 @@ Todas piden sesión.
 | `POST` | `/api/reservas` | Body `{ cancha_id, fecha, hora }`, con la hora en punto. El fin (una hora después) y el precio los pone la API. 409 si el turno ya está ocupado o la cancha no está disponible; 400 si el turno ya pasó o está fuera del horario del complejo |
 | `GET` | `/api/reservas/mias` | Mis reservas, con la cancha, el complejo y el `partido_id` si tienen partido |
 | `GET` | `/api/reservas/:id` | Una reserva propia con su cancha y complejo. 403 si es de otro |
+| `PATCH` | `/api/reservas/:id` | Body `{ fecha, hora }`. Cambia el turno de una reserva propia, futura y sin partido. 409 si el turno nuevo está ocupado |
 | `PATCH` | `/api/reservas/:id/cancelar` | Cancela una reserva propia que todavía no empezó. Si tenía partido, el trigger de la base lo cancela también |
 
 Que dos reservas no se superpongan lo garantiza la base con la restricción `EXCLUDE`, no un `SELECT` previo: ver [Reservas sin superposición](#reservas-sin-superposición).
@@ -408,10 +410,11 @@ const { usuario, entrar, salir } = useSesion();   // usuario es null si no hay s
 
 ## Deploy
 
+- **Front:** https://turnito-web.vercel.app, en Vercel (proyecto `turnito-web`, carpeta `web`, preset Vite) con `VITE_API_URL=https://turnito-api.vercel.app`. `web/vercel.json` manda todas las rutas a `index.html`, así recargar `/partidos/3` no da 404.
 - **API:** https://turnito-api.vercel.app, en Vercel (proyecto `turnito-api`, carpeta `api`). `src/index.js` exporta la app y Vercel la corre como función de Express.
 - **Base:** Postgres en Neon (São Paulo), conectada al proyecto de Vercel, que le pone `DATABASE_URL`. Tiene cargados `db/01-schema.sql` y `db/02-seed.sql`, y la zona horaria de Buenos Aires.
-- **Variables en Vercel:** `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGIN` (el dominio del front publicado).
-- **Publicar la API:** `cd api && vercel deploy --prod`.
+- **Variables en Vercel:** en la API, `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGIN=https://turnito-web.vercel.app` (pedidos de otro origen no reciben permiso de CORS); en el front, `VITE_API_URL`.
+- **Publicar:** `cd api && vercel deploy --prod` y `cd web && vercel deploy --prod`.
 - **Recrear la base antes de una demo** (el seed ubica las reservas y los partidos en días relativos al día en que se carga):
 
 ```bash
