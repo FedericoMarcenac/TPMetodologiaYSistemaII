@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Box, Button, HStack, IconButton, Input, Link, Stack, Tabs, Text } from '@chakra-ui/react';
+import { Badge, Box, Button, HStack, IconButton, Input, Link, SimpleGrid, Stack, Stat, Tabs, Text } from '@chakra-ui/react';
 import { CalendarX, ChevronLeft, ChevronRight, Pencil, Plus, Volleyball } from 'lucide-react';
 import { api } from '../api.js';
 import { useCarga } from '../useCarga.js';
@@ -135,6 +135,32 @@ function Canchas() {
   );
 }
 
+// Los numeros del dia para el que entra al panel: salen de las mismas rutas que la agenda y las canchas.
+function Resumen() {
+  const { datos } = useCarga(async () => {
+    const [reservas, canchas] = await Promise.all([api.get('/admin/reservas'), api.get('/admin/canchas')]);
+    return { reservas, canchas };
+  }, []);
+  const confirmadas = datos?.reservas.filter((r) => r.estado === 'confirmada') ?? [];
+  const numeros = [
+    ['Reservas de hoy', datos ? confirmadas.length : '—'],
+    ['Ingresos de hoy', datos ? pesos(confirmadas.reduce((suma, r) => suma + r.precio_total, 0)) : '—'],
+    // Las dadas de baja no cuentan en el total: ya no son parte del complejo.
+    ['Canchas disponibles', datos ? `${datos.canchas.filter((c) => c.estado === 'disponible').length} de ${datos.canchas.filter((c) => c.estado !== 'inactiva').length}` : '—'],
+  ];
+
+  return (
+    <SimpleGrid columns={{ base: 1, sm: 3 }} gap="3" mb="6">
+      {numeros.map(([titulo, valor]) => (
+        <Stat.Root key={titulo} borderWidth="1px" borderRadius="xl" px="4" py="3">
+          <Stat.Label>{titulo}</Stat.Label>
+          <Stat.ValueText fontFamily="heading" fontSize="3xl">{valor}</Stat.ValueText>
+        </Stat.Root>
+      ))}
+    </SimpleGrid>
+  );
+}
+
 export default function Administracion() {
   const { datos: complejo } = useCarga(() => api.get('/admin/complejo'), []);
 
@@ -144,6 +170,7 @@ export default function Administracion() {
         titulo={complejo?.nombre ?? 'Administración'}
         descripcion={complejo && `${complejo.direccion} · abre de ${complejo.horario_apertura.slice(0, 5)} a ${complejo.horario_cierre.slice(0, 5)}`}
       />
+      <Resumen />
       <Tabs.Root defaultValue="agenda" variant="line" lazyMount>
         <Tabs.List mb="5">
           <Tabs.Trigger value="agenda">Agenda del día</Tabs.Trigger>
