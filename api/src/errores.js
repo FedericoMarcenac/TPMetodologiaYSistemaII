@@ -30,6 +30,9 @@ export function traducirErrorPg(err) {
     case '22007':
     case '22008':
       return [400, 'Datos con formato inválido'];
+    case '22003':
+      // Un numero que no entra en la columna, por ejemplo un id de 11 cifras en un INTEGER.
+      return [400, 'Un número está fuera del rango permitido'];
     default:
       return null;
   }
