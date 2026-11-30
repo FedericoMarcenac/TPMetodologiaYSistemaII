@@ -36,6 +36,11 @@ export async function actualizarCancha(id, { nombre, deporte, capacidad, precio_
   return rows[0];
 }
 
+export async function eliminarCancha(id) {
+  const { rows } = await pool.query('DELETE FROM cancha WHERE id = $1 RETURNING id, nombre', [id]);
+  return rows[0];
+}
+
 export async function listarReservasDelDia(complejoId, fecha) {
   const { rows } = await pool.query(
     `SELECT r.id, r.fecha, to_char(r.hora_inicio, 'HH24:MI') AS hora_inicio,

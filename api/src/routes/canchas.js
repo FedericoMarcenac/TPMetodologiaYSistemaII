@@ -7,6 +7,10 @@ router.get('/', async (req, res) => {
   res.json(await canchaService.listar(req.query));
 });
 
+router.get('/:id', async (req, res) => {
+  res.json(await canchaService.obtener(req.params.id));
+});
+
 router.get('/:id/disponibilidad', async (req, res) => {
   res.json(await canchaService.disponibilidad(req.params.id, req.query.fecha));
 });

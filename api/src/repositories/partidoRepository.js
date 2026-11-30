@@ -11,18 +11,56 @@ const ORIGEN = `FROM partido p
        JOIN cancha c ON c.id = r.cancha_id
        JOIN complejo_deportivo k ON k.id = c.complejo_id`;
 
-export async function listarAbiertos({ deporte, canchaId, complejoId }) {
-  const { rows } = await pool.query(
-    `SELECT ${COLUMNAS}
-       ${ORIGEN}
-      WHERE p.estado = 'abierto'
+export async function listarAbiertos({ deporte, canchaId, complejoId, q, page, limit, sortBy = 'fecha', order = 'asc' } = {}) {
+  const where = `WHERE p.estado = 'abierto'
         AND p.jugadores_actuales < p.jugadores_necesarios
         AND r.inicio > now()
         AND ($1::text IS NULL OR p.deporte = $1)
         AND ($2::int IS NULL OR c.id = $2)
         AND ($3::int IS NULL OR k.id = $3)
-      ORDER BY r.inicio, p.id`,
-    [deporte, canchaId, complejoId],
+        AND ($4::text IS NULL OR c.nombre ILIKE '%' || $4 || '%' OR k.nombre ILIKE '%' || $4 || '%')`;
+
+  const direccion = order?.toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+  const camposValidos = { id: 'p.id', fecha: 'r.inicio', deporte: 'p.deporte', jugadores: 'p.jugadores_actuales' };
+  const columnaOrden = camposValidos[sortBy] ?? 'r.inicio';
+
+  const params = [deporte ?? null, canchaId ?? null, complejoId ?? null, q ? String(q).trim() : null];
+
+  if (page && limit) {
+    const numPage = Math.max(1, parseInt(page, 10) || 1);
+    const numLimit = Math.max(1, parseInt(limit, 10) || 10);
+    const offset = (numPage - 1) * numLimit;
+
+    const countRes = await pool.query(
+      `SELECT count(*)::int AS total
+         ${ORIGEN}
+         ${where}`,
+      params,
+    );
+    const total = countRes.rows[0].total;
+
+    const query = `SELECT ${COLUMNAS}
+         ${ORIGEN}
+         ${where}
+         ORDER BY ${columnaOrden} ${direccion}, p.id
+         LIMIT $5 OFFSET $6`;
+
+    const { rows } = await pool.query(query, [...params, numLimit, offset]);
+    return {
+      total,
+      page: numPage,
+      limit: numLimit,
+      totalPages: Math.ceil(total / numLimit),
+      data: rows,
+    };
+  }
+
+  const { rows } = await pool.query(
+    `SELECT ${COLUMNAS}
+       ${ORIGEN}
+       ${where}
+     ORDER BY ${columnaOrden} ${direccion}, p.id`,
+    params,
   );
   return rows;
 }

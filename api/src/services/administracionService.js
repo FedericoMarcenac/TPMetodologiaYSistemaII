@@ -41,6 +41,13 @@ export async function editarCancha(usuario, id, datos) {
   return administracionRepository.actualizarCancha(cancha.id, validarCancha(datos));
 }
 
+export async function eliminarCancha(usuario, id) {
+  const cancha = await administracionRepository.buscarCancha(Number(id) || 0);
+  if (!cancha) throw new HttpError(404, 'No existe esa cancha');
+  if (cancha.complejo_id !== usuario.complejo_id) throw new HttpError(403, 'Esa cancha es de otro complejo');
+  return administracionRepository.eliminarCancha(cancha.id);
+}
+
 export function reservasDelDia(usuario, fecha) {
   if (fecha !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
     throw new HttpError(400, 'La fecha tiene que tener el formato AAAA-MM-DD');

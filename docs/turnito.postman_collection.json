@@ -1,0 +1,475 @@
+{
+  "info": {
+    "_postman_id": "a9b1c2d3-e4f5-6789-0123-abcdef456789",
+    "name": "Turnito - TP Metodologia y Sistemas II",
+    "description": "Colección completa de endpoints para Turnito, organizada por entidad y alumno según los requerimientos de la cátedra de Metodología y Sistemas II (TUP).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "url_backend",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "token_jugador",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token_admin",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Autenticacion",
+      "item": [
+        {
+          "name": "Login - Jugador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "    pm.collectionVariables.set('token_jugador', json.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jugador@turnito.com\",\n  \"password\": \"turnito123\"\n}"
+            },
+            "url": {
+              "raw": "{{url_backend}}/api/auth/login",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login - Administrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "    pm.collectionVariables.set('token_admin', json.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@turnito.com\",\n  \"password\": \"turnito123\"\n}"
+            },
+            "url": {
+              "raw": "{{url_backend}}/api/auth/login",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Registro de nuevo usuario",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Lucas\",\n  \"apellido\": \"Gomez\",\n  \"email\": \"lucas.gomez@ejemplo.com\",\n  \"password\": \"turnito123\",\n  \"telefono\": \"11-5555-4444\"\n}"
+            },
+            "url": {
+              "raw": "{{url_backend}}/api/auth/registrar",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "auth", "registrar"]
+            }
+          }
+        },
+        {
+          "name": "Obtener usuario autenticado (/yo)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/auth/yo",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "auth", "yo"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Canchas y Complejos (Alumno 1: Ulises Fossati)",
+      "item": [
+        {
+          "name": "Listar Canchas (Paginado, Busqueda y Filtros)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/canchas?page=1&limit=10&sortBy=id&order=desc&q=futbol",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "canchas"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "sortBy", "value": "id" },
+                { "key": "order", "value": "desc" },
+                { "key": "q", "value": "futbol" },
+                { "key": "deporte", "value": "futbol", "disabled": true },
+                { "key": "complejo_id", "value": "1", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalle de Cancha por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/canchas/1",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "canchas", "1"]
+            }
+          }
+        },
+        {
+          "name": "Disponibilidad de Turnos de Cancha",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/canchas/1/disponibilidad?fecha=2026-11-30",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "canchas", "1", "disponibilidad"],
+              "query": [
+                { "key": "fecha", "value": "2026-11-30" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar Complejos Deportivos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/complejos",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "complejos"]
+            }
+          }
+        },
+        {
+          "name": "Crear Cancha (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cancha 4 - Sintetico Techado\",\n  \"deporte\": \"futbol\",\n  \"capacidad\": 10,\n  \"precio_por_hora\": 16000,\n  \"estado\": \"disponible\"\n}"
+            },
+            "url": {
+              "raw": "{{url_backend}}/api/admin/canchas",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "admin", "canchas"]
+            }
+          }
+        },
+        {
+          "name": "Modificar Cancha (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cancha 1 - Césped Natural Premium\",\n  \"deporte\": \"futbol\",\n  \"capacidad\": 12,\n  \"precio_por_hora\": 18000,\n  \"estado\": \"disponible\"\n}"
+            },
+            "url": {
+              "raw": "{{url_backend}}/api/admin/canchas/1",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "admin", "canchas", "1"]
+            }
+          }
+        },
+        {
+          "name": "Eliminar / Desactivar Cancha (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/admin/canchas/1",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "admin", "canchas", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Reservas (Alumno 2: Federico Marcenac)",
+      "item": [
+        {
+          "name": "Listar Mis Reservas (Paginado y Busqueda)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/reservas/mias?page=1&limit=10&sortBy=id&order=desc",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "reservas", "mias"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "sortBy", "value": "id" },
+                { "key": "order", "value": "desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalle de Reserva por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/reservas/1",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "reservas", "1"]
+            }
+          }
+        },
+        {
+          "name": "Crear Reserva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cancha_id\": 1,\n  \"fecha\": \"2026-11-30\",\n  \"hora\": \"19:00\"\n}"
+            },
+            "url": {
+              "raw": "{{url_backend}}/api/reservas",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "reservas"]
+            }
+          }
+        },
+        {
+          "name": "Cancelar Reserva",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/reservas/1/cancelar",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "reservas", "1", "cancelar"]
+            }
+          }
+        },
+        {
+          "name": "Listar Reservas del Dia (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/admin/reservas?fecha=2026-11-30",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "admin", "reservas"],
+              "query": [
+                { "key": "fecha", "value": "2026-11-30" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Partidos (Alumno 3: Ignacio Alvarado)",
+      "item": [
+        {
+          "name": "Listar Partidos Abiertos (Paginado, Busqueda y Filtros)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos?page=1&limit=10&sortBy=id&order=desc&q=futbol",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "partidos"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "sortBy", "value": "id" },
+                { "key": "order", "value": "desc" },
+                { "key": "q", "value": "futbol" },
+                { "key": "deporte", "value": "futbol", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalle de Partido con Participantes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/1",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "partidos", "1"]
+            }
+          }
+        },
+        {
+          "name": "Publicar Partido desde Reserva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reserva_id\": 1,\n  \"jugadores_necesarios\": 10\n}"
+            },
+            "url": {
+              "raw": "{{url_backend}}/api/partidos",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "partidos"]
+            }
+          }
+        },
+        {
+          "name": "Sumarse a Partido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/1/participantes",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "partidos", "1", "participantes"]
+            }
+          }
+        },
+        {
+          "name": "Bajarse de Partido",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_jugador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/api/partidos/1/participantes",
+              "host": ["{{url_backend}}"],
+              "path": ["api", "partidos", "1", "participantes"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

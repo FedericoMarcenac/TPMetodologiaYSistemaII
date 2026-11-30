@@ -9,6 +9,21 @@ Plataforma web para **reservar canchas deportivas y organizar partidos entre jug
 
 > **Estado (27/11/2026):** la API está completa (autenticación, complejos, canchas, disponibilidad, reservas, partidos y administración) y tiene 58 tests automáticos. En el front funcionan todas las pantallas: el registro y el login, el inicio, las canchas con su grilla de turnos, las reservas (reservar, ver y cancelar), los partidos (ver, publicar, sumarse y bajarse), el perfil y el panel de administración.
 
+## Entregables de la Cátedra (Metodología y Sistemas II)
+
+El proyecto cumple con los requerimientos solicitados para la entrega del prototipo:
+
+| Entregable | Ubicación / Estado | Descripción |
+|---|---|---|
+| **Manejo de ramas** | `main`, `dev`, ramas de feature por alumno | `main` para producción, `dev` para desarrollo y ramas para cada funcionalidad/alumno |
+| **Variables de entorno** | [`sample.env`](sample.env), [`api/sample.env`](api/sample.env), [`web/sample.env`](web/sample.env) | Variables de ejemplo para entorno local. El archivo `.env` está ignorado en `.gitignore` |
+| **Colección de Postman** | [`docs/turnito.postman_collection.json`](docs/turnito.postman_collection.json) | Colección exportada en formato JSON v2.1 con variables `{{url_backend}}` y carpetas por entidad/alumno |
+| **Diagrama Entidad-Relación (DER)** | [`docs/der.svg`](docs/der.svg) y [`docs/diagrama-entidad-relacion.md`](docs/diagrama-entidad-relacion.md) | Diagrama gráfico en alta resolución con las 6 tablas, PKs, FKs, restricciones GiST y triggers |
+| **Tablero de tickets** | [Tablero de Proyecto en GitHub Projects / Trello](https://github.com/users/FedericoMarcenac/projects) | Seguimiento de historias de usuario, requerimientos y tareas |
+| **Usuarios de prueba** | Sección [Usuarios de ejemplo](#usuarios-de-ejemplo) | Credenciales para roles `administrador` y `jugador` |
+| **Requerimientos globales** | Header, Footer, Menú, Perfil, Login, Registro, Recuperar Contraseña | Incluye pantalla de recuperación de contraseña y footer |
+| **Requerimientos por alumno** | Canchas (Ulises), Reservas (Federico), Partidos (Ignacio) | Listados con búsqueda textual, paginación, selector de registros, visualización en formulario y reporte exportable a Excel (CSV) y PDF |
+
 ## Stack tecnológico
 
 | Capa | Tecnología |
@@ -73,12 +88,16 @@ El front anda pero la API no está levantada. `docker compose ps` tiene que most
 ```text
 TPMetodologiaYSistemaII/
 ├── docker-compose.yml ── Levanta la base, la API y el frontend con un comando
+├── sample.env ── Variables de entorno de ejemplo (.env ignorado en git)
 │
 ├── db/
 │   ├── 01-schema.sql ── Las 6 tablas, restricciones y triggers
 │   └── 02-seed.sql ── Datos de ejemplo (2 complejos, 6 canchas, 4 usuarios)
 │
 ├── docs/
+│   ├── turnito.postman_collection.json ── Colección de Postman completa por entidad/alumno
+│   ├── der.svg ── Diagrama Entidad-Relación (DER) gráfico en alta resolución
+│   ├── diagrama-entidad-relacion.md ── Documentación del DER y restricciones
 │   ├── decisiones-diseño.md ── Análisis de diseño del Taller II (reglas en la base)
 │   ├── arquitectura.md ── Capas, patrones de diseño y diagramas de la API y el front
 │   ├── casos-de-test.md ── Qué prueba cada test y por qué se eligió

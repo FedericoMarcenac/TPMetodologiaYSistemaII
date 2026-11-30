@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useSesion } from '../sesion.jsx';
 import { useModoColor } from '../modoColor.js';
 import { Avisos } from './avisos.jsx';
+import Footer from './Footer.jsx';
 
 const SECCIONES = [
   { a: '/', texto: 'Inicio', icono: House, exacta: true },
@@ -107,7 +108,7 @@ export default function Layout() {
   const { modo, alternar } = useModoColor();
 
   return (
-    <Box minH="100dvh">
+    <Box minH="100dvh" display="flex" flexDirection="column">
       <Box
         as="header"
         position="sticky"
@@ -147,9 +148,11 @@ export default function Layout() {
         </Container>
       </Box>
 
-      <Container as="main" maxW="6xl" pb={{ base: 'calc(4.5rem + env(safe-area-inset-bottom))', md: '12' }}>
+      <Container as="main" flex="1" maxW="6xl" pb={{ base: 'calc(4.5rem + env(safe-area-inset-bottom))', md: '12' }}>
         <Outlet />
       </Container>
+
+      <Footer />
 
       <Flex
         as="nav"

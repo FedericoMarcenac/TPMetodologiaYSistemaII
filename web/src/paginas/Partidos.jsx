@@ -1,16 +1,31 @@
-import { Badge, Button, Card, HStack, SimpleGrid, Stack, Text } from '@chakra-ui/react';
-import { CalendarDays, Clock, MapPin, Plus, Users } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Badge, Box, Button, Card, HStack, IconButton, SimpleGrid, Stack, Table, Text } from '@chakra-ui/react';
+import { CalendarDays, Clock, LayoutGrid, List, MapPin, Plus, Users } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../api.js';
 import { useCarga } from '../useCarga.js';
 import { useSesion } from '../sesion.jsx';
 import { Cargando, Encabezado, ErrorCarga, ListaVacia } from '../componentes/estados.jsx';
+import { BarraFiltrosPaginacion, Paginador } from '../componentes/ControlListado.jsx';
 import { DEPORTES, fechaCorta, lugaresLibres, textoFaltan } from '../partidos.js';
+
+const COLUMNAS_EXPORTACION = [
+  { titulo: 'ID', campo: 'id' },
+  { titulo: 'Deporte', campo: (p) => DEPORTES[p.deporte] ?? p.deporte },
+  { titulo: 'Cancha', campo: 'cancha' },
+  { titulo: 'Complejo', campo: 'complejo' },
+  { titulo: 'Fecha', campo: (p) => fechaCorta(p.fecha) },
+  { titulo: 'Hora', campo: (p) => `${p.hora} h` },
+  { titulo: 'Jugadores Actuales', campo: 'jugadores_actuales' },
+  { titulo: 'Cupo Total', campo: 'jugadores_necesarios' },
+  { titulo: 'Lugares Libres', campo: (p) => lugaresLibres(p) },
+  { titulo: 'Estado', campo: 'estado' },
+];
 
 function FiltroDeporte({ elegido, onElegir }) {
   const opciones = [['', 'Todos'], ...Object.entries(DEPORTES)];
   return (
-    <HStack gap="2" wrap="wrap" role="group" aria-label="Filtrar por deporte" pb="5">
+    <HStack gap="2" wrap="wrap" role="group" aria-label="Filtrar por deporte" pb="2">
       {opciones.map(([valor, texto]) => (
         <Button
           key={valor || 'todos'}
@@ -73,10 +88,66 @@ export function TarjetaPartido({ partido }) {
   );
 }
 
+function TablaPartidos({ partidos }) {
+  return (
+    <Box overflowX="auto" borderWidth="1px" borderRadius="xl">
+      <Table.Root size="sm" variant="outline" interactive>
+        <Table.Header>
+          <Table.Row bg="bg.subtle">
+            <Table.ColumnHeader w="16">ID</Table.ColumnHeader>
+            <Table.ColumnHeader>Deporte</Table.ColumnHeader>
+            <Table.ColumnHeader>Cancha</Table.ColumnHeader>
+            <Table.ColumnHeader>Complejo</Table.ColumnHeader>
+            <Table.ColumnHeader>Fecha</Table.ColumnHeader>
+            <Table.ColumnHeader>Hora</Table.ColumnHeader>
+            <Table.ColumnHeader>Anotados</Table.ColumnHeader>
+            <Table.ColumnHeader>Cupo</Table.ColumnHeader>
+            <Table.ColumnHeader textAlign="end">Acción</Table.ColumnHeader>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {partidos.map((p) => {
+            const libres = lugaresLibres(p);
+            return (
+              <Table.Row key={p.id}>
+                <Table.Cell fontWeight="600">{p.id}</Table.Cell>
+                <Table.Cell>{DEPORTES[p.deporte] ?? p.deporte}</Table.Cell>
+                <Table.Cell fontWeight="600">
+                  <Link to={`/partidos/${p.id}`} style={{ textDecoration: 'underline' }}>
+                    {p.cancha}
+                  </Link>
+                </Table.Cell>
+                <Table.Cell>{p.complejo}</Table.Cell>
+                <Table.Cell>{fechaCorta(p.fecha)}</Table.Cell>
+                <Table.Cell>{p.hora} h</Table.Cell>
+                <Table.Cell>{p.jugadores_actuales} / {p.jugadores_necesarios}</Table.Cell>
+                <Table.Cell>
+                  <Badge colorPalette="pelota" size="sm">{textoFaltan(libres)}</Badge>
+                </Table.Cell>
+                <Table.Cell textAlign="end">
+                  <Button asChild size="xs" colorPalette="brand">
+                    <Link to={`/partidos/${p.id}`}>Ver detalle</Link>
+                  </Button>
+                </Table.Cell>
+              </Table.Row>
+            );
+          })}
+        </Table.Body>
+      </Table.Root>
+    </Box>
+  );
+}
+
 export default function Partidos() {
   const { usuario } = useSesion();
   const [params, setParams] = useSearchParams();
   const deporte = DEPORTES[params.get('deporte')] ? params.get('deporte') : '';
+
+  const [busqueda, setBusqueda] = useState('');
+  const [limite, setLimite] = useState(10);
+  const [pagina, setPagina] = useState(1);
+  const [vista, setVista] = useState('tarjetas'); // 'tarjetas' | 'tabla'
+
   const { datos, cargando, error, recargar } = useCarga(
     () => api.get(deporte ? `/partidos?deporte=${deporte}` : '/partidos'),
     [deporte],
@@ -84,7 +155,26 @@ export default function Partidos() {
 
   function elegirDeporte(valor) {
     setParams(valor ? { deporte: valor } : {}, { replace: true });
+    setPagina(1);
   }
+
+  // Filtrado por busqueda textual
+  const partidosFiltrados = useMemo(() => {
+    if (!datos) return [];
+    if (!busqueda.trim()) return datos;
+    const q = busqueda.toLowerCase().trim();
+    return datos.filter(
+      (p) =>
+        (p.cancha && p.cancha.toLowerCase().includes(q)) ||
+        (p.complejo && p.complejo.toLowerCase().includes(q)) ||
+        (DEPORTES[p.deporte] && DEPORTES[p.deporte].toLowerCase().includes(q)),
+    );
+  }, [datos, busqueda]);
+
+  const total = partidosFiltrados.length;
+  const totalPaginas = Math.ceil(total / limite) || 1;
+  const inicio = (pagina - 1) * limite;
+  const partidosPaginados = partidosFiltrados.slice(inicio, inicio + limite);
 
   return (
     <>
@@ -96,11 +186,48 @@ export default function Partidos() {
         )}
       </Encabezado>
 
-      <FiltroDeporte elegido={deporte} onElegir={elegirDeporte} />
+      <Stack gap="3" pb="4">
+        <HStack justify="space-between" wrap="wrap" gap="3">
+          <FiltroDeporte elegido={deporte} onElegir={elegirDeporte} />
+
+          <HStack gap="1" bg="bg.muted" p="0.5" borderRadius="lg">
+            <IconButton
+              size="xs"
+              variant={vista === 'tarjetas' ? 'solid' : 'ghost'}
+              aria-label="Vista cuadrícula"
+              onClick={() => setVista('tarjetas')}
+            >
+              <LayoutGrid size={14} />
+            </IconButton>
+            <IconButton
+              size="xs"
+              variant={vista === 'tabla' ? 'solid' : 'ghost'}
+              aria-label="Vista tabla"
+              onClick={() => setVista('tabla')}
+            >
+              <List size={14} />
+            </IconButton>
+          </HStack>
+        </HStack>
+
+        <BarraFiltrosPaginacion
+          busqueda={busqueda}
+          onCambiarBusqueda={(val) => { setBusqueda(val); setPagina(1); }}
+          placeholderBusqueda="Buscar por cancha, complejo o deporte..."
+          limite={limite}
+          onCambiarLimite={(l) => { setLimite(l); setPagina(1); }}
+          total={total}
+          pagina={pagina}
+          tituloExportacion="Listado de Partidos Abiertos - Turnito"
+          columnasExportacion={COLUMNAS_EXPORTACION}
+          datosParaExportar={partidosFiltrados}
+        />
+      </Stack>
 
       {cargando && <Cargando filas={3} alto="40" />}
       {error && <ErrorCarga error={error} onReintentar={recargar} />}
-      {datos?.length === 0 && (
+
+      {!cargando && !error && partidosPaginados.length === 0 && (
         <ListaVacia
           icono={Users}
           titulo={deporte ? `No hay partidos de ${DEPORTES[deporte].toLowerCase()} con lugar` : 'No hay partidos con lugar'}
@@ -109,12 +236,25 @@ export default function Partidos() {
           <Button asChild variant="outline"><Link to="/canchas">Buscar cancha</Link></Button>
         </ListaVacia>
       )}
-      {datos?.length > 0 && (
-        <SimpleGrid as="ul" listStyleType="none" columns={{ base: 1, md: 2, lg: 3 }} gap="4">
-          {datos.map((partido) => (
-            <li key={partido.id}><TarjetaPartido partido={partido} /></li>
-          ))}
-        </SimpleGrid>
+
+      {!cargando && !error && partidosPaginados.length > 0 && (
+        <>
+          {vista === 'tabla' ? (
+            <TablaPartidos partidos={partidosPaginados} />
+          ) : (
+            <SimpleGrid as="ul" listStyleType="none" columns={{ base: 1, md: 2, lg: 3 }} gap="4">
+              {partidosPaginados.map((partido) => (
+                <li key={partido.id}><TarjetaPartido partido={partido} /></li>
+              ))}
+            </SimpleGrid>
+          )}
+
+          <Paginador
+            pagina={pagina}
+            totalPaginas={totalPaginas}
+            onCambiarPagina={setPagina}
+          />
+        </>
       )}
     </>
   );

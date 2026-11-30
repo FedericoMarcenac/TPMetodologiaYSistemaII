@@ -11,7 +11,11 @@ router.post('/', async (req, res) => {
 });
 
 router.get('/mias', async (req, res) => {
-  res.json(await reservaService.misReservas(req.usuario));
+  res.json(await reservaService.misReservas(req.usuario, req.query));
+});
+
+router.get('/:id', async (req, res) => {
+  res.json(await reservaService.obtener(req.usuario, req.params.id));
 });
 
 router.patch('/:id/cancelar', async (req, res) => {
