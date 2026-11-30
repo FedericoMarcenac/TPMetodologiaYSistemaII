@@ -5,11 +5,15 @@ export class ErrorApi extends Error {
   }
 }
 
+// En el front publicado, VITE_API_URL apunta a la API (por ejemplo https://turnito-api.vercel.app).
+// En local queda vacia y los pedidos van a /api del mismo origen, que Vite reenvia a la API.
+const BASE = `${(import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')}/api`;
+
 async function pedir(metodo, ruta, datos) {
   const token = localStorage.getItem('token');
   let respuesta;
   try {
-    respuesta = await fetch(`/api${ruta}`, {
+    respuesta = await fetch(`${BASE}${ruta}`, {
       method: metodo,
       headers: {
         ...(datos !== undefined && { 'Content-Type': 'application/json' }),
