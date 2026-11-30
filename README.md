@@ -7,7 +7,7 @@
 
 Plataforma web para **reservar canchas deportivas y organizar partidos entre jugadores**. Permite gestionar complejos deportivos, canchas de fútbol, básquet y pádel, y reservas por turno. Además, cualquier reserva puede publicarse como **partido abierto** para que otros usuarios se sumen y completen los equipos.
 
-> **Estado (30/11/2026):** la API está completa (autenticación, complejos, canchas, disponibilidad, reservas, partidos y administración), tiene 67 tests automáticos y está publicada en https://turnito-api.vercel.app. En el front funcionan todas las pantallas: el registro y el login, el inicio, las canchas con su grilla de turnos, las reservas (reservar, ver y cancelar), los partidos (ver, publicar, sumarse y bajarse), el perfil y el panel de administración.
+> **Estado (30/11/2026):** la API está completa (autenticación, complejos, canchas, disponibilidad, reservas, partidos y administración), tiene 75 tests automáticos y está publicada en https://turnito-api.vercel.app. En el front funcionan todas las pantallas: el registro y el login, el inicio, las canchas con su grilla de turnos, las reservas (reservar, ver y cancelar), los partidos (ver, publicar, sumarse y bajarse), el perfil y el panel de administración.
 
 ## Entregables de la Cátedra (Metodología y Sistemas II)
 
@@ -281,6 +281,8 @@ Que dos reservas no se superpongan lo garantiza la base con la restricción `EXC
 | `GET` | `/api/partidos?deporte=&cancha_id=&complejo_id=` | libre | Partidos abiertos, con lugar y que todavía no empezaron, ordenados por horario. Los filtros son opcionales |
 | `GET` | `/api/partidos/:id` | libre | Un partido con sus `participantes` (nombre y apellido) |
 | `POST` | `/api/partidos` | sesión | Body `{ reserva_id, jugadores_necesarios }`. Publica una reserva propia, confirmada y futura. Los jugadores van de 2 a la capacidad de la cancha. El creador queda anotado solo |
+| `PATCH` | `/api/partidos/:id` | sesión | Body `{ jugadores_necesarios }`. Solo el creador, con el partido abierto y sin empezar. Va de los ya anotados a la capacidad de la cancha; 409 si alguien se sumó mientras tanto y el cupo quedaba corto |
+| `DELETE` | `/api/partidos/:id` | sesión | Baja lógica: el creador cancela el partido (`estado = 'cancelado'`) y la reserva sigue confirmada. 400 si ya estaba cancelado o ya empezó |
 | `POST` | `/api/partidos/:id/participantes` | sesión | Sumarse. 409 si ya estás anotado o si no queda lugar |
 | `DELETE` | `/api/partidos/:id/participantes` | sesión | Bajarse. El creador no puede (403): tiene que cancelar la reserva |
 
